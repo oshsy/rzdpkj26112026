@@ -241,7 +241,7 @@
   <footer class="fixed bottom-3.5 left-3.5 right-3.5 z-30 flex justify-center pointer-events-none">
     <div class="m3-card rounded-full px-3 py-2 flex flex-wrap items-center justify-center gap-2 pointer-events-auto max-w-full">
 
-      <!-- Mode 3D Switcher (Unit Asli .gltf vs Bedah Internal) -->
+      <!-- Mode 3D Switcher -->
       <div class="flex items-center bg-[#111318] p-1 rounded-full border border-[#2E323B]">
         <button id="mode-gltf-btn" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#A8C7FA] text-[#062E6F] transition">Unit .gltf</button>
         <button id="mode-internal-btn" class="px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#C4C6D0] transition">Bedah Internal</button>
@@ -292,7 +292,7 @@
     const HDD_PARTS = [
       {
         id: 'platter', pinNum: 1, name: 'Platter (Piringan Magnetik)', subtitle: 'Magnetic Storage Media Disk',
-        category: 'Magnetik', partKey: 'platters', pinLocalPos: [0.42, 0.08, 0.34],
+        category: 'Magnetik', partKey: 'platters', pinLocalPos: [0.38, 0.08, 0.30],
         desc: 'Cakram kaku aluminium/kaca berlapis material feromagnetik kobalt-platina. Menyimpan bit biner (0 dan 1) dalam orientasi kutub magnetik pada jutaan track konsentris.',
         metrics: [
           { label: 'Diameter', value: '3.5 Inci (95 mm)' },
@@ -307,7 +307,7 @@
       },
       {
         id: 'spindle', pinNum: 2, name: 'Spindle Motor (Motor Pemutar)', subtitle: 'Brushless DC Fluid Dynamic Bearing',
-        category: 'Mekanik', partKey: 'spindle', pinLocalPos: [0.08, 0.15, 0.22],
+        category: 'Mekanik', partKey: 'spindle', pinLocalPos: [0.06, 0.14, 0.20],
         desc: 'Motor listrik BLDC presisi tinggi dengan bantalan fluida (FDB) yang memutar tumpukan platter secara konstan dengan getaran sangat rendah.',
         metrics: [
           { label: 'Kecepatan', value: '5.400 – 7.200 RPM' },
@@ -322,7 +322,7 @@
       },
       {
         id: 'actuator_arm', pinNum: 3, name: 'Actuator Arm (Lengan Aktuator)', subtitle: 'Rotary Pivot Swing Arm',
-        category: 'Mekanik', partKey: 'actuator', pinLocalPos: [-0.45, 0.12, -0.15],
+        category: 'Mekanik', partKey: 'actuator', pinLocalPos: [-0.42, 0.12, -0.14],
         desc: 'Lengan paduan aluminium ringan yang berporos pada pivot bearing untuk mengayunkan head baca/tulis melintasi radius platter dalam hitungan milidetik.',
         metrics: [
           { label: 'Seek Time', value: '8.5 – 12.0 ms' },
@@ -337,7 +337,7 @@
       },
       {
         id: 'rw_head', pinNum: 4, name: 'Read/Write Head (Kepala Baca)', subtitle: 'TMR Magnetoresistive Slider',
-        category: 'Magnetik', partKey: 'actuator', pinLocalPos: [-0.15, 0.11, 0.36],
+        category: 'Magnetik', partKey: 'actuator', pinLocalPos: [-0.14, 0.11, 0.34],
         desc: 'Transduser mikroskopis yang melayang di atas bantalan udara setinggi beberapa nanometer untuk menulis fluks magnet dan membaca bit data melalui sensor TMR.',
         metrics: [
           { label: 'Flying Height', value: '3 – 10 Nanometer' },
@@ -352,7 +352,7 @@
       },
       {
         id: 'voice_coil', pinNum: 5, name: 'Voice Coil Actuator (VCM)', subtitle: 'Electromagnetic Lorentz Coil',
-        category: 'Mekanik', partKey: 'actuator', pinLocalPos: [-0.72, 0.11, -0.78],
+        category: 'Mekanik', partKey: 'actuator', pinLocalPos: [-0.66, 0.11, -0.72],
         desc: 'Kumparan tembaga pipih di pangkal belakang lengan aktuator yang memanfaatkan Gaya Lorentz untuk menggerakkan posisi head secara akurat.',
         metrics: [
           { label: 'Prinsip', value: 'Gaya Lorentz (F=B·I·L)' },
@@ -367,7 +367,7 @@
       },
       {
         id: 'magnet', pinNum: 6, name: 'Neodymium Magnet (Magnet NdFeB)', subtitle: 'High-Flux Magnetic Yoke',
-        category: 'Magnetik', partKey: 'magnetTop', pinLocalPos: [-0.68, 0.24, -0.78],
+        category: 'Magnetik', partKey: 'magnetTop', pinLocalPos: [-0.62, 0.22, -0.72],
         desc: 'Sepasang magnet permanen Neodymium-Iron-Boron berkekuatan tinggi yang mengapit kumparan voice coil untuk menghasilkan medan magnet statis rapat.',
         metrics: [
           { label: 'Material', value: 'NdFeB Grade N42+' },
@@ -382,7 +382,7 @@
       },
       {
         id: 'pcb', pinNum: 7, name: 'PCB Logic Board (Papan Kontrol)', subtitle: 'Storage SoC, DRAM Cache & Motor Driver',
-        category: 'Elektronik', partKey: 'pcb', pinLocalPos: [0.22, -0.22, -0.42],
+        category: 'Elektronik', partKey: 'pcb', pinLocalPos: [0.20, -0.18, -0.38],
         desc: 'Papan sirkuit di sisi bawah sasis berisi mikrokontroler ARM SoC, memori buffer DRAM cache, ROM kalibrasi, driver motor, serta dioda proteksi TVS.',
         metrics: [
           { label: 'Cache Buffer', value: '64 MB DDR2/DDR3' },
@@ -397,7 +397,7 @@
       },
       {
         id: 'sata_connector', pinNum: 8, name: 'Konektor SATA & Daya', subtitle: '7-Pin Data & 15-Pin Power Port',
-        category: 'Elektronik', partKey: 'chassis', pinLocalPos: [-0.28, -0.08, -1.24],
+        category: 'Elektronik', partKey: 'chassis', pinLocalPos: [-0.24, -0.06, -1.12],
         desc: 'Port antarmuka standar terdiri dari 7-pin sinyal diferensial Serial ATA (6 Gbps) dan 15-pin suplai daya (+3.3V, +5V, +12V).',
         metrics: [
           { label: 'Kecepatan', value: 'SATA III 6.0 Gbps' },
@@ -413,7 +413,7 @@
     ];
 
     const state = {
-      viewMode: 'gltf', // 'gltf' | 'internal'
+      viewMode: 'gltf',
       selectedPartId: 'platter',
       selectedCategory: 'Semua',
       searchQuery: '',
@@ -430,15 +430,42 @@
     };
 
     let scene, camera, renderer, controls, hddRootGroup, pedestalGroup, clippingPlane;
-    let proceduralParts = {}, gltfSubMeshes = [], platterMeshGroup = null, actuatorPivotGroup = null;
+    let proceduralParts = {}, gltfExplodeNodes = [], platterMeshGroup = null, actuatorPivotGroup = null;
     let allMaterials = [], clock = new THREE.Clock(), toastTimeout = null;
+
+    // Generate Studio Environment Reflection Map so metallic PBR glTF meshes shine properly
+    function createStudioEnvironment() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x1e2430);
+
+      const lightPanels = [
+        { pos: [0, 8, 0], size: [12, 12], color: 0xffffff, rot: [Math.PI / 2, 0, 0] },
+        { pos: [8, 3, 6], size: [8, 6], color: 0xd3e3fd, rot: [0, -Math.PI / 4, 0] },
+        { pos: [-8, 2, -6], size: [8, 6], color: 0xa8c7fa, rot: [0, Math.PI / 4, 0] },
+        { pos: [0, -6, 0], size: [14, 14], color: 0x262b35, rot: [-Math.PI / 2, 0, 0] }
+      ];
+      lightPanels.forEach(p => {
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(p.size[0], p.size[1]),
+          new THREE.MeshBasicMaterial({ color: p.color, side: THREE.DoubleSide })
+        );
+        mesh.position.set(...p.pos);
+        mesh.rotation.set(...p.rot);
+        envScene.add(mesh);
+      });
+
+      const renderTarget = pmrem.fromScene(envScene, 0.04);
+      pmrem.dispose();
+      return renderTarget.texture;
+    }
 
     function registerMat(opts) {
       const m = new THREE.MeshPhysicalMaterial({
         color: opts.color !== undefined ? opts.color : 0x94a3b8,
         map: opts.map || null,
-        roughness: opts.roughness !== undefined ? opts.roughness : 0.32,
-        metalness: opts.metalness !== undefined ? opts.metalness : 0.78,
+        roughness: opts.roughness !== undefined ? opts.roughness : 0.3,
+        metalness: opts.metalness !== undefined ? opts.metalness : 0.8,
         clearcoat: opts.clearcoat || 0.25,
         side: THREE.DoubleSide,
         clippingPlanes: [clippingPlane],
@@ -478,68 +505,110 @@
       while (hddRootGroup.children.length > 0) hddRootGroup.remove(hddRootGroup.children[0]);
       allMaterials = [];
       proceduralParts = {};
-      gltfSubMeshes = [];
+      gltfExplodeNodes = [];
       platterMeshGroup = null;
       actuatorPivotGroup = null;
     }
 
-    // MODE 1: MUAT MODEL ASLI WD GREEN 1TB (.GLTF) DARI REPO GITHUB
-    function loadRepoGLTF(url, isFallback = false) {
+    // Unified GLTF / GLB Setup (Identical for Repo Auto-Load & Custom File Upload)
+    function setupGLTFScene(gltf, labelText) {
       clearSceneModel();
       state.viewMode = 'gltf';
       updateModeButtons();
-      document.getElementById('model-status').textContent = 'Memuat scene.gltf...';
 
+      const model = gltf.scene;
+      hddRootGroup.add(model);
+      hddRootGroup.updateMatrixWorld(true);
+
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const scale = 2.65 / maxDim;
+      model.scale.setScalar(scale);
+      hddRootGroup.updateMatrixWorld(true);
+
+      const scaledBox = new THREE.Box3().setFromObject(model);
+      const center = scaledBox.getCenter(new THREE.Vector3());
+      model.position.sub(center);
+      hddRootGroup.updateMatrixWorld(true);
+
+      const finalBox = new THREE.Box3().setFromObject(model);
+      const finalCenter = finalBox.getCenter(new THREE.Vector3());
+
+      // Collect all mesh nodes & calculate accurate world-to-local explode offsets
+      const meshes = [];
+      model.traverse((child) => {
+        if (child.isMesh) {
+          meshes.push(child);
+          if (child.material) {
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            mats.forEach((m) => {
+              m.clippingPlanes = [clippingPlane];
+              m.clipShadows = true;
+              m.side = THREE.DoubleSide;
+              if (m.envMapIntensity !== undefined) m.envMapIntensity = 1.25;
+              m.userData.orig = {
+                color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
+                opacity: m.opacity !== undefined ? m.opacity : 1.0,
+                transparent: m.transparent || false,
+                emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
+                emissiveIntensity: m.emissiveIntensity || 0
+              };
+              allMaterials.push(m);
+            });
+          }
+        }
+      });
+
+      // Sort meshes vertically to assign clean layered vertical + radial explosion
+      const meshMeta = meshes.map(m => {
+        const b = new THREE.Box3().setFromObject(m);
+        const c = b.getCenter(new THREE.Vector3());
+        return { mesh: m, center: c };
+      }).sort((a, b) => a.center.y - b.center.y);
+
+      const count = meshMeta.length;
+      meshMeta.forEach((item, idx) => {
+        const m = item.mesh;
+        const parent = m.parent || model;
+        const origWorldPos = new THREE.Vector3();
+        m.getWorldPosition(origWorldPos);
+
+        const rel = item.center.clone().sub(finalCenter);
+        const layerNorm = count > 1 ? ((idx / (count - 1)) - 0.5) * 2 : 0;
+        const worldOffset = new THREE.Vector3(
+          rel.x * 0.45,
+          (rel.y * 1.65) + (layerNorm * 0.55),
+          rel.z * 0.45
+        );
+
+        const origLocalPos = m.position.clone();
+        const targetWorldPos = origWorldPos.clone().add(worldOffset);
+        const targetLocalPos = parent.worldToLocal(targetWorldPos.clone());
+
+        gltfExplodeNodes.push({
+          mesh: m,
+          origLocalPos,
+          deltaLocalPos: targetLocalPos.sub(origLocalPos),
+          worldOffset
+        });
+      });
+
+      updateExplode();
+      applyVisualModes();
+      document.getElementById('model-status').textContent = labelText;
+    }
+
+    function loadRepoGLTF(url, labelText, isFallback = false) {
+      document.getElementById('model-status').textContent = 'Memuat model 3D...';
       const loader = new THREE.GLTFLoader();
       loader.load(
         url,
-        (gltf) => {
-          const model = gltf.scene;
-          const box = new THREE.Box3().setFromObject(model);
-          const size = box.getSize(new THREE.Vector3());
-          const maxDim = Math.max(size.x, size.y, size.z) || 1;
-          const scale = 2.6 / maxDim;
-          model.scale.setScalar(scale);
-
-          const center = box.getCenter(new THREE.Vector3());
-          model.position.sub(center.multiplyScalar(scale));
-
-          model.traverse((child) => {
-            if (child.isMesh) {
-              child.userData.origPos = child.position.clone();
-              const mBox = new THREE.Box3().setFromObject(child);
-              const mCenter = mBox.getCenter(new THREE.Vector3());
-              child.userData.explodeDir = new THREE.Vector3(mCenter.x * 0.4, mCenter.y * 1.4, mCenter.z * 0.35);
-              gltfSubMeshes.push(child);
-
-              if (child.material) {
-                const mats = Array.isArray(child.material) ? child.material : [child.material];
-                mats.forEach((m) => {
-                  m.clippingPlanes = [clippingPlane];
-                  m.clipShadows = true;
-                  m.side = THREE.DoubleSide;
-                  m.userData.orig = {
-                    color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
-                    opacity: m.opacity !== undefined ? m.opacity : 1.0,
-                    transparent: m.transparent || false,
-                    emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
-                    emissiveIntensity: m.emissiveIntensity || 0
-                  };
-                  allMaterials.push(m);
-                });
-              }
-            }
-          });
-
-          hddRootGroup.add(model);
-          updateExplode();
-          applyVisualModes();
-          document.getElementById('model-status').textContent = 'WD Green 1TB (scene.gltf)';
-        },
+        (gltf) => setupGLTFScene(gltf, labelText),
         undefined,
         () => {
           if (!isFallback && url !== RAW_GLTF_URL) {
-            loadRepoGLTF(RAW_GLTF_URL, true);
+            loadRepoGLTF(RAW_GLTF_URL, 'WD Green 1TB (scene.gltf)', true);
           } else {
             buildInternalHDD();
           }
@@ -547,24 +616,23 @@
       );
     }
 
-    // MODE 2: BEDAH ANATOMI INTERNAL (BISA DIBONGKAR & BERPUTAR)
+    // MODE 2: BEDAH ANATOMI INTERNAL (DENGAN PLATTER BERPUTAR & LENGAN AKTUATOR)
     function buildInternalHDD() {
       clearSceneModel();
       state.viewMode = 'internal';
       updateModeButtons();
       document.getElementById('model-status').textContent = 'Bedah Internal 3D';
 
-      const chassisMat = registerMat({ color: 0x262B35, roughness: 0.45, metalness: 0.85 });
-      const aluMat = registerMat({ color: 0xCBD5E1, roughness: 0.25, metalness: 0.9 });
-      const platterMat = registerMat({ color: 0xE2E8F0, roughness: 0.06, metalness: 0.98, clearcoat: 1.0 });
+      const chassisMat = registerMat({ color: 0x262B35, roughness: 0.42, metalness: 0.85 });
+      const aluMat = registerMat({ color: 0xCBD5E1, roughness: 0.22, metalness: 0.92 });
+      const platterMat = registerMat({ color: 0xE2E8F0, roughness: 0.05, metalness: 0.98, clearcoat: 1.0 });
       const goldMat = registerMat({ color: 0xFBBF24, roughness: 0.22, metalness: 0.92 });
-      const copperMat = registerMat({ color: 0xD97706, roughness: 0.3, metalness: 0.88 });
+      const copperMat = registerMat({ color: 0xD97706, roughness: 0.28, metalness: 0.9 });
       const magnetMat = registerMat({ color: 0x64748B, roughness: 0.2, metalness: 0.95 });
       const pcbMat = registerMat({ color: 0x15803D, roughness: 0.45, metalness: 0.35 });
       const chipMat = registerMat({ color: 0x0F172A, roughness: 0.5, metalness: 0.2 });
       const labelMat = registerMat({ color: 0xFFFFFF, map: createWDStickerTexture(), roughness: 0.35, metalness: 0.1 });
 
-      // Chassis & SATA
       const chassis = new THREE.Group();
       chassis.userData = { base: new THREE.Vector3(0, 0, 0), offset: new THREE.Vector3(0, -0.25, 0) };
       const floor = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.08, 2.55), chassisMat);
@@ -579,14 +647,12 @@
       pins.position.set(-0.08, -0.07, -1.33); chassis.add(pins);
       hddRootGroup.add(chassis); proceduralParts.chassis = chassis;
 
-      // Spindle
       const spindle = new THREE.Group();
       spindle.userData = { base: new THREE.Vector3(0.08, 0.02, 0.22), offset: new THREE.Vector3(0, 0.14, 0) };
       spindle.position.copy(spindle.userData.base);
       spindle.add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.24, 36), aluMat));
       hddRootGroup.add(spindle); proceduralParts.spindle = spindle;
 
-      // Platters
       const platters = new THREE.Group();
       platters.userData = { base: new THREE.Vector3(0.08, 0.03, 0.22), offset: new THREE.Vector3(0, 0.38, 0) };
       platters.position.copy(platters.userData.base);
@@ -599,7 +665,6 @@
       });
       platters.add(platterMeshGroup); hddRootGroup.add(platters); proceduralParts.platters = platters;
 
-      // Actuator + Head + Voice Coil
       const actuator = new THREE.Group();
       actuator.userData = { base: new THREE.Vector3(-0.58, 0.06, -0.52), offset: new THREE.Vector3(-0.22, 0.58, 0) };
       actuator.position.copy(actuator.userData.base);
@@ -613,7 +678,6 @@
       coil.rotation.x = Math.PI / 2; coil.position.set(-0.15, 0.01, -0.28); actuatorPivotGroup.add(coil);
       actuator.add(actuatorPivotGroup); hddRootGroup.add(actuator); proceduralParts.actuator = actuator;
 
-      // Magnet Neodymium
       const magnetTop = new THREE.Group();
       magnetTop.userData = { base: new THREE.Vector3(-0.68, 0.16, -0.78), offset: new THREE.Vector3(-0.15, 0.88, 0) };
       magnetTop.position.copy(magnetTop.userData.base);
@@ -621,7 +685,6 @@
       yoke.rotation.y = 0.35; magnetTop.add(yoke);
       hddRootGroup.add(magnetTop); proceduralParts.magnetTop = magnetTop;
 
-      // PCB
       const pcb = new THREE.Group();
       pcb.userData = { base: new THREE.Vector3(0, -0.20, -0.35), offset: new THREE.Vector3(0, -0.75, 0) };
       pcb.position.copy(pcb.userData.base);
@@ -630,7 +693,6 @@
       soc.position.set(0.15, -0.035, -0.15); pcb.add(soc);
       hddRootGroup.add(pcb); proceduralParts.pcb = pcb;
 
-      // Top Cover
       const topCover = new THREE.Group();
       topCover.userData = { base: new THREE.Vector3(0, 0.20, 0), offset: new THREE.Vector3(0, 1.25, 0) };
       topCover.position.copy(topCover.userData.base);
@@ -666,8 +728,11 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.localClippingEnabled = true;
       renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
       container.appendChild(renderer.domElement);
 
+      scene.environment = createStudioEnvironment();
       clippingPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 10.0);
 
       controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -679,17 +744,17 @@
       controls.autoRotateSpeed = 1.0;
       controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-      const key = new THREE.DirectionalLight(0xffffff, 1.25);
-      key.position.set(3.5, 5.0, 4.0); scene.add(key);
-      const fill = new THREE.DirectionalLight(0xA8C7FA, 0.75);
-      fill.position.set(-4.0, 2.0, -3.5); scene.add(fill);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+      const key = new THREE.DirectionalLight(0xffffff, 1.35);
+      key.position.set(3.5, 5.5, 4.0); scene.add(key);
+      const fill = new THREE.DirectionalLight(0xd3e3fd, 0.85);
+      fill.position.set(-4.0, 2.5, -3.5); scene.add(fill);
 
       pedestalGroup = new THREE.Group();
       pedestalGroup.position.set(0, -1.35, 0);
       const disc = new THREE.Mesh(
         new THREE.CylinderGeometry(1.55, 1.65, 0.05, 64),
-        new THREE.MeshStandardMaterial({ color: 0x191C22, metalness: 0.4, roughness: 0.6 })
+        new THREE.MeshStandardMaterial({ color: 0x191C22, metalness: 0.35, roughness: 0.65 })
       );
       pedestalGroup.add(disc);
       const ring = new THREE.Mesh(
@@ -702,7 +767,7 @@
       hddRootGroup = new THREE.Group();
       scene.add(hddRootGroup);
 
-      loadRepoGLTF(REPO_GLTF_URL, false);
+      loadRepoGLTF(REPO_GLTF_URL, 'WD Green 1TB (scene.gltf)', false);
 
       window.addEventListener('resize', () => {
         camera.aspect = window.innerWidth / window.innerHeight;
@@ -718,8 +783,8 @@
           if (g.userData.base && g.userData.offset) g.position.copy(g.userData.base).addScaledVector(g.userData.offset, f);
         });
       } else {
-        gltfSubMeshes.forEach(m => {
-          if (m.userData.origPos && m.userData.explodeDir) m.position.copy(m.userData.origPos).addScaledVector(m.userData.explodeDir, f);
+        gltfExplodeNodes.forEach(item => {
+          item.mesh.position.copy(item.origLocalPos).addScaledVector(item.deltaLocalPos, f);
         });
       }
     }
@@ -849,8 +914,10 @@
         const el = document.getElementById(`pin-marker-${p.pinNum}`);
         if (!el) return;
         v.set(p.pinLocalPos[0], p.pinLocalPos[1], p.pinLocalPos[2]);
-        if (state.viewMode === 'internal' && proceduralParts[p.partKey]?.userData.offset) {
+        if (proceduralParts[p.partKey]?.userData.offset) {
           v.addScaledVector(proceduralParts[p.partKey].userData.offset, f);
+        } else if (state.viewMode === 'gltf') {
+          v.y += (p.pinLocalPos[1] >= 0 ? 0.35 : -0.45) * f;
         }
         hddRootGroup.localToWorld(v);
         v.project(camera);
@@ -949,7 +1016,7 @@
       }));
 
       document.getElementById('quiz-reset-btn').addEventListener('click', initQuiz);
-      document.getElementById('mode-gltf-btn').addEventListener('click', () => loadRepoGLTF(REPO_GLTF_URL, false));
+      document.getElementById('mode-gltf-btn').addEventListener('click', () => loadRepoGLTF(REPO_GLTF_URL, 'WD Green 1TB (scene.gltf)', false));
       document.getElementById('mode-internal-btn').addEventListener('click', () => {
         buildInternalHDD();
         if (parseFloat(state.explodeFactor) === 0) {
@@ -997,7 +1064,7 @@
 
       document.getElementById('local-glb-input').addEventListener('change', e => {
         const file = e.target.files[0];
-        if (file) loadRepoGLTF(URL.createObjectURL(file), true);
+        if (file) loadRepoGLTF(URL.createObjectURL(file), file.name, true);
       });
 
       document.getElementById('btn-reset-cam').addEventListener('click', () => {
