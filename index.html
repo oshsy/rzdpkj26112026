@@ -266,6 +266,7 @@
 
       <!-- Action Toggles -->
       <div class="flex items-center gap-1.5 flex-wrap justify-center">
+        <button id="btn-texture" class="px-2.5 py-1.5 rounded-full text-xs font-bold bg-[#A8C7FA] text-[#062E6F]" title="Matikan / Nyalakan Tekstur">Tekstur</button>
         <button id="btn-xray" class="px-2.5 py-1.5 rounded-full text-xs font-semibold bg-[#22262E] text-[#E2E2E9]">X-Ray</button>
         <button id="btn-wireframe" class="px-2.5 py-1.5 rounded-full text-xs font-semibold bg-[#22262E] text-[#E2E2E9] hidden sm:inline-block">Wireframe</button>
         <button id="btn-pins" class="px-2.5 py-1.5 rounded-full text-xs font-bold bg-[#A8C7FA] text-[#062E6F]">Pin</button>
@@ -421,6 +422,7 @@
       explodeFactor: 0,
       clipAxis: 'none',
       clipValue: 1.6,
+      textureEnabled: true,
       xrayMode: false,
       wireframeMode: false,
       showPins: true,
@@ -433,7 +435,6 @@
     let proceduralParts = {}, gltfExplodeNodes = [], platterMeshGroup = null, actuatorPivotGroup = null;
     let allMaterials = [], clock = new THREE.Clock(), toastTimeout = null;
 
-    // Generate Studio Environment Reflection Map so metallic PBR glTF meshes shine properly
     function createStudioEnvironment() {
       const pmrem = new THREE.PMREMGenerator(renderer);
       const envScene = new THREE.Scene();
@@ -460,6 +461,23 @@
       return renderTarget.texture;
     }
 
+    function saveMaterialOrig(m) {
+      m.userData.orig = {
+        color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
+        map: m.map || null,
+        normalMap: m.normalMap || null,
+        roughnessMap: m.roughnessMap || null,
+        metalnessMap: m.metalnessMap || null,
+        aoMap: m.aoMap || null,
+        metalness: m.metalness !== undefined ? m.metalness : 0.5,
+        roughness: m.roughness !== undefined ? m.roughness : 0.4,
+        opacity: m.opacity !== undefined ? m.opacity : 1.0,
+        transparent: m.transparent || false,
+        emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
+        emissiveIntensity: m.emissiveIntensity || 0
+      };
+    }
+
     function registerMat(opts) {
       const m = new THREE.MeshPhysicalMaterial({
         color: opts.color !== undefined ? opts.color : 0x94a3b8,
@@ -473,10 +491,7 @@
         transparent: opts.transparent || false,
         opacity: opts.opacity !== undefined ? opts.opacity : 1.0
       });
-      m.userData.orig = {
-        color: m.color.clone(), opacity: m.opacity, transparent: m.transparent,
-        emissive: new THREE.Color(0x000000), emissiveIntensity: 0
-      };
+      saveMaterialOrig(m);
       allMaterials.push(m);
       return m;
     }
@@ -510,7 +525,6 @@
       actuatorPivotGroup = null;
     }
 
-    // Unified GLTF / GLB Setup (Identical for Repo Auto-Load & Custom File Upload)
     function setupGLTFScene(gltf, labelText) {
       clearSceneModel();
       state.viewMode = 'gltf';
@@ -535,7 +549,6 @@
       const finalBox = new THREE.Box3().setFromObject(model);
       const finalCenter = finalBox.getCenter(new THREE.Vector3());
 
-      // Collect all mesh nodes & calculate accurate world-to-local explode offsets
       const meshes = [];
       model.traverse((child) => {
         if (child.isMesh) {
@@ -547,20 +560,13 @@
               m.clipShadows = true;
               m.side = THREE.DoubleSide;
               if (m.envMapIntensity !== undefined) m.envMapIntensity = 1.25;
-              m.userData.orig = {
-                color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
-                opacity: m.opacity !== undefined ? m.opacity : 1.0,
-                transparent: m.transparent || false,
-                emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
-                emissiveIntensity: m.emissiveIntensity || 0
-              };
+              saveMaterialOrig(m);
               allMaterials.push(m);
             });
           }
         }
       });
 
-      // Sort meshes vertically to assign clean layered vertical + radial explosion
       const meshMeta = meshes.map(m => {
         const b = new THREE.Box3().setFromObject(m);
         const c = b.getCenter(new THREE.Vector3());
@@ -616,7 +622,6 @@
       );
     }
 
-    // MODE 2: BEDAH ANATOMI INTERNAL (DENGAN PLATTER BERPUTAR & LENGAN AKTUATOR)
     function buildInternalHDD() {
       clearSceneModel();
       state.viewMode = 'internal';
@@ -794,15 +799,42 @@
         const o = m.userData.orig;
         if (!o) return;
         m.wireframe = state.wireframeMode;
+
         if (state.xrayMode) {
+          m.map = null;
+          m.normalMap = null;
+          m.roughnessMap = null;
+          m.metalnessMap = null;
+          m.aoMap = null;
           m.color.setHex(0xA8C7FA);
           m.emissive.setHex(0x0842A0);
           m.emissiveIntensity = 0.45;
           m.transparent = true;
           m.opacity = 0.32;
           m.depthWrite = false;
+        } else if (!state.textureEnabled) {
+          m.map = null;
+          m.normalMap = null;
+          m.roughnessMap = null;
+          m.metalnessMap = null;
+          m.aoMap = null;
+          m.color.setHex(0xDDE3EA);
+          if (m.metalness !== undefined) m.metalness = 0.25;
+          if (m.roughness !== undefined) m.roughness = 0.45;
+          m.emissive.copy(o.emissive);
+          m.emissiveIntensity = o.emissiveIntensity;
+          m.transparent = o.transparent;
+          m.opacity = o.opacity;
+          m.depthWrite = true;
         } else {
+          m.map = o.map;
+          m.normalMap = o.normalMap;
+          m.roughnessMap = o.roughnessMap;
+          m.metalnessMap = o.metalnessMap;
+          m.aoMap = o.aoMap;
           m.color.copy(o.color);
+          if (m.metalness !== undefined) m.metalness = o.metalness;
+          if (m.roughness !== undefined) m.roughness = o.roughness;
           m.emissive.copy(o.emissive);
           m.emissiveIntensity = o.emissiveIntensity;
           m.transparent = o.transparent;
@@ -1056,6 +1088,7 @@
         });
       };
 
+      togglePill('btn-texture', 'textureEnabled', applyVisualModes);
       togglePill('btn-xray', 'xrayMode', applyVisualModes);
       togglePill('btn-wireframe', 'wireframeMode', applyVisualModes);
       togglePill('btn-pins', 'showPins');
