@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Laboratorium Virtual Anatomi Harddisk (HDD) 3D</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            holo: {
+              bg: '#060d17',
+              panel: 'rgba(10, 21, 38, 0.76)',
+              cyan: '#22d3ee',
+              blue: '#0ea5e9',
+              emerald: '#10b981'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Three.js & Addons (r128) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #060d17;
+      color: #e2e8f0;
+      user-select: none;
+    }
+
+    .holo-glass {
+      background: rgba(10, 22, 40, 0.76);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.58), inset 0 0 20px rgba(14, 165, 233, 0.06);
+    }
+
+    .holo-card {
+      background: rgba(15, 31, 56, 0.55);
+      border: 1px solid rgba(34, 211, 238, 0.16);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .holo-card:hover {
+      background: rgba(14, 165, 233, 0.16);
+      border-color: rgba(34, 211, 238, 0.55);
+      transform: translateY(-1px);
+    }
+    .holo-card.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.26), rgba(34, 211, 238, 0.12));
+      border-color: #22d3ee;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.22);
+    }
+
+    .cyber-grid {
+      background-image:
+        radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.13) 0%, rgba(6, 13, 23, 0.97) 75%),
+        linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(6, 13, 23, 0.4);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(34, 211, 238, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(34, 211, 238, 0.65);
+    }
+
+    /* 3D Pin Hotspot */
+    .pin-marker {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 20;
+      pointer-events: auto;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+    .pin-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      background: rgba(6, 13, 23, 0.9);
+      border: 2px solid #22d3ee;
+      color: #22d3ee;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.55);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .pin-btn:hover, .pin-marker.selected .pin-btn {
+      background: #22d3ee;
+      color: #060d17;
+      transform: scale(1.18);
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.95);
+    }
+    .pin-pulse {
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 1.5px solid #22d3ee;
+      animation: ping-slow 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+      pointer-events: none;
+    }
+    @keyframes ping-slow {
+      0% { transform: scale(0.95); opacity: 0.85; }
+      80%, 100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    /* Range Slider */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.22);
+      border: 1px solid rgba(34, 211, 238, 0.32);
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #22d3ee;
+      cursor: pointer;
+      margin-top: -6px;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.85);
+    }
+
+    @keyframes flash-green {
+      0%, 100% { box-shadow: 0 0 0 rgba(34, 197, 94, 0); }
+      50% { box-shadow: 0 0 28px rgba(34, 197, 94, 0.65); }
+    }
+    @keyframes flash-red {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .quiz-correct { animation: flash-green 0.7s ease; border-color: #22c55e !important; }
+    .quiz-wrong { animation: flash-red 0.4s ease; border-color: #ef4444 !important; }
+  </style>
+</head>
+<body class="cyber-grid relative font-sans antialiased">
+
+  <!-- FULLSCREEN 3D WEBGL VIEWPORT -->
+  <div id="webgl-container" class="fixed inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing"></div>
+
+  <!-- 3D-TO-2D PIN OVERLAY LAYER -->
+  <div id="pins-overlay" class="fixed inset-0 w-full h-full pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- TOP HEADER BAR -->
+  <header class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+    <!-- Top Left: Title -->
+    <div class="holo-glass rounded-2xl px-4 py-2.5 flex items-center gap-3.5 pointer-events-auto max-w-full">
+      <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 shrink-0 shadow-[0_0_15px_rgba(34,211,238,0.25)]">
+        <i data-lucide="hard-drive" class="w-6 h-6"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 mb-0.5 flex-wrap">
+          <span class="px-2 py-0.5 text-[10px] font-mono font-bold tracking-wider uppercase rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">
+            LAB HARDWARE 3D
+          </span>
+          <span id="model-source-badge" class="px-2 py-0.5 text-[10px] font-mono font-semibold tracking-wider uppercase rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            3D Interaktif
+          </span>
+        </div>
+        <h1 class="text-sm sm:text-base lg:text-lg font-extrabold tracking-tight text-white truncate">
+          LABORATORIUM VIRTUAL ANATOMI HARDDISK (HDD) 3D
+        </h1>
+      </div>
+    </div>
+
+    <!-- Top Right: Active Unit & Architecture Indicator -->
+    <div class="holo-glass rounded-2xl px-4 py-2.5 hidden md:flex items-center gap-5 pointer-events-auto">
+      <div>
+        <div class="text-[10px] font-mono uppercase tracking-widest text-cyan-400/80">UNIT SPESIMEN</div>
+        <div class="flex items-baseline gap-2">
+          <span class="text-base font-bold text-white">WD Green 1TB HDD</span>
+          <span class="text-xs font-mono text-emerald-300">3.5" SATA III</span>
+        </div>
+      </div>
+      <div class="h-8 w-px bg-cyan-400/25"></div>
+      <div>
+        <div class="text-[10px] font-mono uppercase tracking-widest text-cyan-400/80">SUBSISTEM AKTIF</div>
+        <div id="header-active-subsystem" class="text-xs font-semibold text-sky-200 mt-0.5">Platter (Piringan Magnetik)</div>
+      </div>
+    </div>
+
+    <!-- Mobile/Tablet Panel Toggle Buttons -->
+    <div class="flex lg:hidden items-center gap-2 pointer-events-auto">
+      <button id="toggle-left-btn" class="holo-glass p-2.5 rounded-xl text-cyan-300 hover:bg-cyan-500/20" title="Katalog Komponen">
+        <i data-lucide="layers" class="w-5 h-5"></i>
+      </button>
+      <button id="toggle-right-btn" class="holo-glass p-2.5 rounded-xl text-cyan-300 hover:bg-cyan-500/20" title="Detail & Pembelajaran">
+        <i data-lucide="book-open" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- LEFT SIDEBAR: 3D COMPONENT CATALOG -->
+  <aside id="left-sidebar" class="fixed top-20 bottom-24 left-3 w-72 sm:w-80 holo-glass rounded-2xl z-20 flex flex-col overflow-hidden transition-transform duration-300 -translate-x-[115%] lg:translate-x-0">
+    <div class="p-3.5 border-b border-cyan-400/20">
+      <div class="flex items-center justify-between mb-2.5">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i>
+          <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-cyan-300">Katalog Komponen HDD</h2>
+        </div>
+        <span id="catalog-count" class="text-[11px] font-mono text-slate-400 bg-slate-900/70 px-2 py-0.5 rounded-md border border-cyan-500/20">8 Bagian</span>
+      </div>
+
+      <!-- Quick Search -->
+      <div class="relative mb-2.5">
+        <i data-lucide="search" class="w-4 h-4 text-cyan-400/70 absolute left-3 top-1/2 -translate-y-1/2"></i>
+        <input id="part-search" type="text" placeholder="Cari komponen atau istilah..."
+          class="w-full bg-slate-950/70 border border-cyan-500/30 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 transition">
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="category-filters" class="flex flex-wrap gap-1.5">
+        <button data-cat="Semua" class="cat-btn active px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500 text-slate-950 transition">Semua</button>
+        <button data-cat="Magnetik" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-900/70 text-slate-300 border border-cyan-500/20 hover:border-cyan-400/50 transition">Magnetik</button>
+        <button data-cat="Mekanik" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-900/70 text-slate-300 border border-cyan-500/20 hover:border-cyan-400/50 transition">Mekanik</button>
+        <button data-cat="Elektronik" class="cat-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-900/70 text-slate-300 border border-cyan-500/20 hover:border-cyan-400/50 transition">Elektronik</button>
+      </div>
+    </div>
+
+    <!-- Scrollable Component List -->
+    <div id="part-list" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2"></div>
+
+    <!-- Touch Hint Footer -->
+    <div class="px-3.5 py-2 bg-slate-950/60 border-t border-cyan-400/15 flex items-center justify-between text-[10px] text-slate-400 font-mono">
+      <span class="flex items-center gap-1"><i data-lucide="hand" class="w-3 h-3 text-cyan-400"></i> 1 Jari: Putar</span>
+      <span class="flex items-center gap-1"><i data-lucide="maximize-2" class="w-3 h-3 text-cyan-400"></i> 2 Jari: Zoom/Geser</span>
+    </div>
+  </aside>
+
+  <!-- RIGHT SIDEBAR: DETAIL & LEARNING PANEL -->
+  <aside id="right-sidebar" class="fixed top-20 bottom-24 right-3 w-80 sm:w-96 holo-glass rounded-2xl z-20 flex flex-col overflow-hidden transition-transform duration-300 translate-x-[115%] lg:translate-x-0">
+    <!-- Header -->
+    <div class="p-4 border-b border-cyan-400/20 bg-gradient-to-r from-cyan-950/40 to-transparent">
+      <div class="flex items-center justify-between gap-2">
+        <span id="detail-category-badge" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+          Magnetik • Media Penyimpanan
+        </span>
+        <span id="detail-pin-tag" class="text-[10px] font-mono font-bold text-emerald-300">PIN #1</span>
+      </div>
+      <h2 id="detail-title" class="text-lg sm:text-xl font-extrabold text-white mt-1.5 tracking-tight">Platter (Piringan Magnetik)</h2>
+      <p id="detail-subtitle" class="text-xs font-mono text-cyan-300">Magnetic Storage Media Disk</p>
+    </div>
+
+    <!-- 3 Navigation Tabs -->
+    <div class="grid grid-cols-3 p-1.5 bg-slate-950/60 border-b border-cyan-400/20 gap-1">
+      <button data-tab="struktur" class="tab-btn active py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 transition">
+        <i data-lucide="layers" class="w-3.5 h-3.5"></i> Struktur
+      </button>
+      <button data-tab="klinis" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition">
+        <i data-lucide="wrench" class="w-3.5 h-3.5"></i> Kerusakan
+      </button>
+      <button data-tab="kuis" class="tab-btn py-2 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition">
+        <i data-lucide="help-circle" class="w-3.5 h-3.5"></i> Kuis 3D
+      </button>
+    </div>
+
+    <!-- Tab Contents -->
+    <div class="flex-1 overflow-y-auto custom-scroll p-4">
+      <!-- TAB 1: STRUKTUR & FUNGSI -->
+      <div id="tab-struktur" class="tab-content space-y-4">
+        <div>
+          <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400 mb-1.5 flex items-center gap-1.5">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Prinsip Kerja & Fungsi Teknis
+          </h3>
+          <p id="detail-desc" class="text-xs sm:text-sm text-slate-200 leading-relaxed bg-slate-950/45 p-3 rounded-xl border border-cyan-500/15"></p>
+        </div>
+
+        <!-- 4 Technical Metrics Grid -->
+        <div>
+          <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400 mb-2 flex items-center gap-1.5">
+            <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i> Spesifikasi & Parameter Teknis
+          </h3>
+          <div id="metrics-grid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Active Pin Quick Selector Box -->
+        <div class="rounded-xl p-3.5 bg-gradient-to-br from-cyan-950/60 to-slate-900/80 border border-cyan-400/45 shadow-[0_0_20px_rgba(34,211,238,0.12)]">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+              Navigasi Pin Hotspot (1–8)
+            </span>
+            <span id="pin-badge-num" class="px-2 py-0.5 rounded-md bg-cyan-400 text-slate-950 font-mono font-extrabold text-xs">PIN #1</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            Ketuk nomor pin langsung pada model 3D atau pilih nomor di bawah untuk berpindah inspeksi komponen:
+          </p>
+          <div id="pin-quick-pills" class="grid grid-cols-8 gap-1 mt-2.5 pt-2.5 border-t border-cyan-400/20"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: KERUSAKAN & TROUBLESHOOTING -->
+      <div id="tab-klinis" class="tab-content hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
+            <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Analisis Kerusakan & Solusi
+          </h3>
+          <span class="text-[10px] font-mono text-slate-400">Diagnostik HDD</span>
+        </div>
+        <div id="troubleshooting-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- TAB 3: KUIS 3D -->
+      <div id="tab-kuis" class="tab-content hidden space-y-4">
+        <div class="flex items-center justify-between bg-slate-950/60 p-3 rounded-xl border border-cyan-500/25">
+          <div>
+            <div class="text-[10px] font-mono uppercase text-slate-400">Skor Identifikasi 3D</div>
+            <div class="text-lg font-mono font-extrabold text-cyan-300">
+              <span id="quiz-score">0</span> <span class="text-xs font-normal text-slate-400">/ <span id="quiz-total">8</span> Benar</span>
+            </div>
+          </div>
+          <button id="quiz-reset-btn" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-xs font-semibold text-cyan-200 flex items-center gap-1.5 transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Ulangi Kuis
+          </button>
+        </div>
+
+        <div id="quiz-card" class="p-4 rounded-2xl bg-gradient-to-b from-sky-950/60 to-slate-950/80 border border-cyan-400/40 transition-all">
+          <div class="flex items-center justify-between mb-2">
+            <span id="quiz-step-badge" class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[10px] font-mono font-bold">
+              PERTANYAAN 1 DARI 8
+            </span>
+            <i data-lucide="crosshair" class="w-4 h-4 text-cyan-400"></i>
+          </div>
+          <p class="text-xs text-slate-300 mb-1">Identifikasi komponen pada model 3D:</p>
+          <h4 id="quiz-question-text" class="text-base font-bold text-white leading-snug"></h4>
+          <p id="quiz-hint-text" class="text-[11px] font-mono text-slate-400 mt-1.5 italic">
+            Putar atau gunakan mode Bongkar Pasang (Exploded) jika pin berada di dalam casing.
+          </p>
+        </div>
+
+        <div id="quiz-feedback" class="hidden p-3.5 rounded-xl border text-xs leading-relaxed"></div>
+
+        <div>
+          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-2">Atau pilih nomor pin langsung:</div>
+          <div id="quiz-pin-pad" class="grid grid-cols-4 gap-2"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- TOP FLOATING TOAST WHEN PIN SELECTED -->
+  <div id="viewport-pin-toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2">
+    <div class="holo-glass px-4 py-2 rounded-full flex items-center gap-2.5 border-cyan-400/60 shadow-[0_0_25px_rgba(34,211,238,0.3)]">
+      <span id="toast-pin-num" class="w-6 h-6 rounded-full bg-cyan-400 text-slate-950 font-mono font-extrabold text-xs flex items-center justify-center">1</span>
+      <div>
+        <span id="toast-pin-name" class="text-xs font-bold text-white mr-1.5">Platter</span>
+        <span id="toast-pin-sub" class="text-[11px] font-mono text-cyan-300">(Magnetic Storage Media)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING GLB LOADER BAR (HIDDEN BY DEFAULT) -->
+  <div id="glb-loader-panel" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-30 w-[92vw] max-w-xl holo-glass rounded-2xl p-3.5 border-cyan-400/50">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-xs font-mono font-bold text-cyan-300 flex items-center gap-1.5">
+        <i data-lucide="box" class="w-4 h-4"></i> Muat Model 3D Eksternal (.glb / .gltf)
+      </span>
+      <button id="close-glb-panel" class="text-slate-400 hover:text-white p-1">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div class="flex flex-col sm:flex-row gap-2">
+      <label class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-semibold text-emerald-200 cursor-pointer flex items-center justify-center gap-1.5 shrink-0 transition">
+        <i data-lucide="folder-open" class="w-4 h-4"></i> Pilih File .glb Lokal
+        <input id="glb-file-input" type="file" accept=".glb,.gltf" class="hidden">
+      </label>
+      <div class="flex flex-1 gap-1.5">
+        <input id="glb-url-input" type="text" value="./wd_green_1tb_hard_disk_hdd.glb" placeholder="URL GitHub Pages .glb..."
+          class="flex-1 bg-slate-950/80 border border-cyan-500/30 rounded-xl px-3 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-cyan-400">
+        <button id="load-glb-url-btn" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shrink-0 transition">
+          Muat URL
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM FLOATING CONTROL DOCK -->
+  <footer class="fixed bottom-3 left-3 right-3 z-30 flex justify-center pointer-events-none">
+    <div class="holo-glass rounded-2xl px-3 py-2 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 pointer-events-auto max-w-full">
+
+      <!-- Exploded View (Bongkar Pasang) -->
+      <div class="flex items-center gap-2 bg-slate-950/65 px-2.5 py-1.5 rounded-xl border border-cyan-500/25">
+        <i data-lucide="expand" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span class="text-[11px] font-mono font-semibold text-emerald-200 hidden sm:inline">Bongkar:</span>
+        <input id="explode-slider" type="range" min="0" max="1" step="0.02" value="0.35"
+          class="w-16 sm:w-24" title="Jarak Bongkar Pasang Komponen">
+      </div>
+
+      <!-- 3D Cross-Section (Segmented Buttons - No Dropdown) -->
+      <div class="flex items-center gap-1.5 bg-slate-950/65 px-2.5 py-1.5 rounded-xl border border-cyan-500/25">
+        <i data-lucide="scissors" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+        <span class="text-[11px] font-mono font-semibold text-cyan-200 hidden md:inline">Irisan:</span>
+        <div class="flex items-center gap-1" id="clip-axis-buttons">
+          <button data-axis="none" class="clip-btn active px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-cyan-500 text-slate-950">Off</button>
+          <button data-axis="y" class="clip-btn px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-slate-900 text-slate-300 border border-cyan-500/25">Y</button>
+          <button data-axis="x" class="clip-btn px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-slate-900 text-slate-300 border border-cyan-500/25">X</button>
+          <button data-axis="z" class="clip-btn px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-slate-900 text-slate-300 border border-cyan-500/25">Z</button>
+        </div>
+        <input id="clip-slider" type="range" min="-1.8" max="1.8" step="0.05" value="1.8" disabled
+          class="w-14 sm:w-20 opacity-40 transition-opacity" title="Posisi Bidang Potong">
+      </div>
+
+      <!-- Visual & Simulation Toggles -->
+      <div class="flex items-center gap-1.5 flex-wrap justify-center">
+        <button id="btn-xray" class="dock-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/75 text-slate-200 border border-cyan-500/25 hover:border-cyan-400 flex items-center gap-1.5 transition" title="Mode X-Ray Transparan">
+          <i data-lucide="scan" class="w-4 h-4 text-cyan-400"></i>
+          <span>X-Ray</span>
+        </button>
+
+        <button id="btn-wireframe" class="dock-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900/75 text-slate-200 border border-cyan-500/25 hover:border-cyan-400 flex items-center gap-1.5 transition" title="Mode Wireframe Poligon">
+          <i data-lucide="grid" class="w-4 h-4 text-cyan-400"></i>
+          <span class="hidden sm:inline">Wireframe</span>
+        </button>
+
+        <button id="btn-pins" class="dock-btn active px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/25 text-cyan-200 border border-cyan-400 flex items-center gap-1.5 transition" title="Tampilkan/Sembunyikan Pin">
+          <i data-lucide="map-pin" class="w-4 h-4 text-cyan-300"></i>
+          <span class="hidden sm:inline">Pin</span>
+        </button>
+
+        <button id="btn-autorotate" class="dock-btn active px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/25 text-cyan-200 border border-cyan-400 flex items-center gap-1.5 transition" title="Putar Otomatis">
+          <i data-lucide="refresh-cw" class="w-4 h-4 text-cyan-300"></i>
+          <span class="hidden md:inline">Putar</span>
+        </button>
+
+        <button id="btn-spin" class="dock-btn active px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/25 text-cyan-200 border border-cyan-400 flex items-center gap-1.5 transition" title="Simulasi Putaran Platter & Gerak Actuator">
+          <i data-lucide="disc" class="w-4 h-4 text-emerald-400"></i>
+          <span class="hidden md:inline">Simulasi RPM</span>
+        </button>
+
+        <button id="btn-toggle-glb" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/40 flex items-center gap-1.5 transition" title="Muat File .glb Lokal atau GitHub">
+          <i data-lucide="upload" class="w-4 h-4 text-emerald-300"></i>
+          <span class="hidden sm:inline">Muat .glb</span>
+        </button>
+
+        <button id="btn-reset-cam" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 flex items-center gap-1.5 transition" title="Reset Kamera">
+          <i data-lucide="compass" class="w-4 h-4 text-sky-300"></i>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * ============================================================================
+     * LABORATORIUM VIRTUAL ANATOMI HARDDISK (HDD) 3D
+     * Single-File WebGL Interactive Application (Three.js + Tailwind + Lucide)
+     * Mendukung Model Prosedural 3D + Auto/Manual GLTFLoader (.glb)
+     * ============================================================================
+     */
+
+    // URL default relatif jika index.html & wd_green_1tb_hard_disk_hdd.glb berada di satu repo GitHub Pages
+    const DEFAULT_GLB_PATH = './wd_green_1tb_hard_disk_hdd.glb';
+
+    // 1. DATABASE ANATOMI KOMPONEN HARDDISK (8 KOMPONEN UTAMA + SPEK + TROUBLESHOOTING)
+    const HDD_PARTS = [
+      {
+        id: 'platter',
+        pinNum: 1,
+        name: 'Platter (Piringan Magnetik)',
+        subtitle: 'Magnetic Storage Media Disk',
+        category: 'Magnetik',
+        colorHex: '#22d3ee',
+        partKey: 'platters',
+        pinLocalPos: [0.42, 0.08, 0.36],
+        desc: 'Cakram kaku berbahan substrat aluminium-magnesium atau kaca keramik yang dilapisi lapisan tipis feromagnetik (kobalt-platina). Data biner (0 dan 1) disimpan secara permanen dalam bentuk orientasi kutub magnetik pada track konsentris dan sektor.',
+        metrics: [
+          { label: 'Diameter Standar', value: '3.5 Inci (95 mm)' },
+          { label: 'Densitas Area', value: '~1.0 Terabit / in²' },
+          { label: 'Lapisan Pelindung', value: 'Diamond-Like Carbon' },
+          { label: 'Kapasitas Unit', value: '1 TB (2 Platter / 4 Head)' }
+        ],
+        troubleshooting: [
+          {
+            name: 'Physical Bad Sector (Goresan Permukaan)',
+            cause: 'Benturan fisik saat HDD beroperasi menyebabkan head menyentuh permukaan platter dan mengikis lapisan magnetik.',
+            impact: 'Data pada sektor rusak tidak dapat dibaca (CRC Error), sistem hang saat mengakses file tertentu, dan sektor rusak dapat meluas.'
+          },
+          {
+            name: 'Degradasi Lapisan Magnetik',
+            cause: 'Usia pakai tinggi, panas berlebih (>55°C), atau paparan medan magnet eksternal kuat.',
+            impact: 'Bit-rot atau hilangnya integritas data yang tersimpan dalam jangka panjang.'
+          }
+        ]
+      },
+      {
+        id: 'spindle',
+        pinNum: 2,
+        name: 'Spindle Motor (Motor Pemutar)',
+        subtitle: 'Brushless DC Fluid Dynamic Bearing Motor',
+        category: 'Mekanik',
+        colorHex: '#38bdf8',
+        partKey: 'spindle',
+        pinLocalPos: [0.0, 0.14, 0.0],
+        desc: 'Motor listrik brushless DC (BLDC) presisi tinggi dengan bantalan fluida (Fluid Dynamic Bearing / FDB) yang memutar seluruh susunan platter pada kecepatan konstan dengan tingkat getaran dan kebisingan minimal.',
+        metrics: [
+          { label: 'Kecepatan Putar', value: '5.400 – 7.200 RPM' },
+          { label: 'Tipe Bantalan', value: 'Fluid Dynamic Bearing' },
+          { label: 'Tegangan Kerja', value: '+12V DC (3-Phase)' },
+          { label: 'Toleransi Getaran', value: '< 0.01 mikrometer' }
+        ],
+        troubleshooting: [
+          {
+            name: 'Spindle Seizure (Motor Macet)',
+            cause: 'HDD terjatuh keras sehingga bantalan FDB bengkok atau pelumas internal mengering.',
+            impact: 'Piringan tidak berputar sama sekali saat diberi daya (terdengar bunyi dengung halus berulang tanpa putaran).'
+          },
+          {
+            name: 'Bearing Wear (Bantalan Aus)',
+            cause: 'Operasional 24/7 jangka panjang atau suhu ruang server tinggi.',
+            impact: 'Muncul suara desingan logam kasar dan ketidakstabilan kecepatan putar yang memicu read/write retry.'
+          }
+        ]
+      },
+      {
+        id: 'actuator_arm',
+        pinNum: 3,
+        name: 'Actuator Arm (Lengan Aktuator)',
+        subtitle: 'Rotary Pivot Swing Arm Assembly',
+        category: 'Mekanik',
+        colorHex: '#10b981',
+        partKey: 'actuator',
+        pinLocalPos: [-0.58, 0.12, 0.18],
+        desc: 'Lengan aluminium ringan yang berporos pada pivot bearing presisi untuk menggerakkan rangkaian suspensi head melintasi seluruh radius platter dari silinder terluar (Track 0) hingga silinder terdalam dalam hitungan milidetik.',
+        metrics: [
+          { label: 'Average Seek Time', value: '8.5 – 12.0 ms' },
+          { label: 'Material Lengan', value: 'Magnesium-Aluminum Alloy' },
+          { label: 'Mekanisme Parkir', value: 'Ramp Load / Unload' },
+          { label: 'Sudut Ayun', value: '~32 Derajat Busur' }
+        ],
+        troubleshooting: [
+          {
+            name: 'Stiction (Head Lengket di Platter)',
+            cause: 'Mati listrik mendadak sebelum lengan sempat kembali ke parking ramp sehingga slider menempel pada permukaan platter.',
+            impact: 'Spindle motor tertahan tidak kuat memutar piringan saat dinyalakan kembali.'
+          },
+          {
+            name: 'Ramp Wear / Bent Suspension',
+            cause: 'Guncangan saat proses parkir atau pembongkaran casing tanpa alat khusus.',
+            impact: 'Lengan menyangkut sehingga terjadi bunyi ketukan berulang (clicking).'
+          }
+        ]
+      },
+      {
+        id: 'rw_head',
+        pinNum: 4,
+        name: 'Read/Write Head (Kepala Baca/Tulis)',
+        subtitle: 'TMR / GMR Inductive & Magnetoresistive Slider',
+        category: 'Magnetik',
+        colorHex: '#f59e0b',
+        partKey: 'actuator',
+        pinLocalPos: [-0.22, 0.11, 0.36],
+        desc: 'Transduser mikroskopis di ujung slider aerodinamis yang melayang di atas bantalan udara (air bearing) setinggi beberapa nanometer. Menggunakan kumparan induktif untuk menulis bit dan sensor Tunneling Magnetoresistance (TMR) untuk membaca fluks magnet.',
+        metrics: [
+          { label: 'Flying Height', value: '3 – 10 Nanometer' },
+          { label: 'Teknologi Sensor', value: 'TMR (Tunneling MR)' },
+          { label: 'Lebar Track', value: '< 50 Nanometer' },
+          { label: 'Jumlah Head', value: '2 per Platter (Atas/Bawah)' }
+        ],
+        troubleshooting: [
+          {
+            name: 'Head Crash',
+            cause: 'Debu mikroskopis masuk ke ruang kedap udara atau benturan fisik yang meruntuhkan bantalan udara.',
+            impact: 'Slider menggesek platter dengan kecepatan tinggi, menghancurkan elemen sensor dan menggores media data.'
+          },
+          {
+            name: 'Weak / Dead Read Head',
+            cause: 'Lonjakan elektrostatis (ESD) pada preamplifier atau kelelahan termal elemen sensor.',
+            impact: 'Kapasitas HDD terbaca 0 MB di BIOS atau tidak terdeteksi karena gagal membaca Service Area (SA) di platter.'
+          }
+        ]
+      },
+      {
+        id: 'voice_coil',
+        pinNum: 5,
+        name: 'Voice Coil Actuator (VCM)',
+        subtitle: 'Electromagnetic Lorentz Force Positioning Coil',
+        category: 'Mekanik',
+        colorHex: '#fb923c',
+        partKey: 'actuator',
+        pinLocalPos: [-0.95, 0.10, -0.35],
+        desc: 'Kumparan kawat tembaga pipih di pangkal belakang actuator arm yang berada di dalam celah medan magnet permanen. Menerapkan prinsip Gaya Lorentz (F = B × I × L) untuk menggerakkan lengan aktuator secara presisi dua arah berdasarkan arus servo.',
+        metrics: [
+          { label: 'Prinsip Kerja', value: 'Gaya Lorentz Elektromagnetik' },
+          { label: 'Sistem Kontrol', value: 'Closed-Loop Servo Feedback' },
+          { label: 'Akurasi Posisi', value: '± 2 Nanometer' },
+          { label: 'Waktu Respon', value: '< 1.5 ms Track-to-Track' }
+        ],
+        troubleshooting: [
+          {
+            name: 'Clicking of Death (VCM Seek Failure)',
+            cause: 'Kumparan gagal mengunci posisi track servo akibat sinyal preamplifier korup atau media firmware rusak.',
+            impact: 'Aktuator membentur pembatas (crash stop) berulang-ulang menghasilkan bunyi "klik-klik-klik" ritmis.'
+          },
+          {
+            name: 'Open / Shorted Coil Winding',
+            cause: 'Arus berlebih dari IC VCM driver pada PCB yang mengalami hubung singkat.',
+            impact: 'Lengan aktuator tidak bergerak keluar dari ramp parkir sama sekali.'
+          }
+        ]
+      },
+      {
+        id: 'magnet',
+        pinNum: 6,
+        name: 'Neodymium Magnet (Magnet Permanen)',
+        subtitle: 'NdFeB High-Flux Magnetic Yoke Assembly',
+        category: 'Magnetik',
+        colorHex: '#a855f7',
+        partKey: 'magnetTop',
+        pinLocalPos: [-0.90, 0.24, -0.35],
+        desc: 'Sepasang magnet tanah jarang Neodymium-Iron-Boron (NdFeB) berkekuatan tinggi yang diapit pelat baja (yoke) untuk menciptakan medan magnet statis rapat di sekitar Voice Coil Actuator.',
+        metrics: [
+          { label: 'Material Magnet', value: 'NdFeB (Neodymium Grade N42+)' },
+          { label: 'Kerapatan Fluks', value: '~0.6 – 0.8 Tesla' },
+          { label: 'Konfigurasi', value: 'Bipolar Top & Bottom Yoke' },
+          { label: 'Suhu Curie', value: '~310 °C' }
+        ],
+        troubleshooting: [
+          {
+            name: 'Yoke Misalignment (Pergeseran Pelat)',
+            cause: 'Baut pengikat magnet kendur atau salah pemasangan saat perakitan ulang ruang bersih.',
+            impact: 'Celah udara menyempit sehingga kumparan voice coil bergesekan dengan magnet dan macet.'
+          },
+          {
+            name: 'Bahaya Penanganan Teknisi',
+            cause: 'Gaya tarik magnetik ekstrem (>10 kg gaya jepit) saat melepas braket atas.',
+            impact: 'Dapat menjepit jari atau merusak komponen logam lain jika tidak dilepas dengan tuas pengungkit.'
+          }
+        ]
+      },
+      {
+        id: 'pcb',
+        pinNum: 7,
+        name: 'PCB Logic Board (Papan Pengendali)',
+        subtitle: 'Controller SoC, DRAM Cache & Smooth VCM/Spindle Driver',
+        category: 'Elektronik',
+        colorHex: '#22c55e',
+        partKey: 'pcb',
+        pinLocalPos: [0.22, -0.22, -0.45],
+        desc: 'Papan sirkuit terpadu di bagian bawah sasis yang memuat mikrokontroler utama (MCU/SoC), chip DRAM cache penyangga data, ROM BIOS kalibrasi adaptif, IC driver motor spindle/VCM, serta dioda proteksi tegangan (TVS).',
+        metrics: [
+          { label: 'DRAM Cache', value: '64 MB DDR2/DDR3 Buffer' },
+          { label: 'Prosesor Kontrol', value: 'Dual-Core ARM Storage SoC' },
+          { label: 'Proteksi Daya', value: '5V & 12V TVS Diodes' },
+          { label: 'Koneksi Internal', value: '20-Pin Spring Contact Pad' }
+        ],
+        troubleshooting: [
+          {
+            name: 'TVS Diode Short (Salah Colok PSU / Overvoltage)',
+            cause: 'Lonjakan tegangan pada jalur +12V atau +5V akibat catu daya rusak atau kabel modular PSU tertukar.',
+            impact: 'HDD mati total dan PSU komputer langsung proteksi (shutdown); dapat diperbaiki dengan melepas/mengganti dioda TVS yang short.'
+          },
+          {
+            name: 'Oksidasi Pin Kontak HDA',
+            cause: 'Kelembapan udara tinggi mengoksidasi bantalan kontak tembaga antara PCB dan ruang kepala baca (HDA).',
+            impact: 'Sinyal preamplifier terputus-putus menyebabkan deteksi lambat atau error komunikasi.'
+          }
+        ]
+      },
+      {
+        id: 'sata_connector',
+        pinNum: 8,
+        name: 'Konektor SATA & Daya',
+        subtitle: '7-Pin Serial ATA Data & 15-Pin Power Interface',
+        category: 'Elektronik',
+        colorHex: '#f43f5e',
+        partKey: 'chassis',
+        pinLocalPos: [-0.32, -0.10, -1.16],
+        desc: 'Antarmuka fisik standar industri yang terdiri dari 7-pin sinyal diferensial Serial ATA untuk transfer data berkecepatan tinggi serta 15-pin konektor daya untuk suplai +3.3V, +5V (logika PCB), dan +12V (motor spindle & aktuator).',
+        metrics: [
+          { label: 'Bandwidth SATA III', value: '6.0 Gbps (600 MB/s)' },
+          { label: 'Pin Data SATA', value: '7 Pin (TX+/TX-, RX+/RX-, GND)' },
+          { label: 'Pin Daya SATA', value: '15 Pin (+3.3V, +5V, +12V)' },
+          { label: 'Konsumsi Daya', value: '~3.3W Read/Write, 0.4W Sleep' }
+        ],
+        troubleshooting: [
+          {
+            name: 'Patah Lidah Plastik Konektor (Broken L-Key)',
+            cause: 'Tekanan miring atau tarikan paksa pada kabel SATA yang tidak memakai pengunci klip.',
+            impact: 'Pin emas bengkok atau tidak menempel pada kabel sehingga HDD hilang timbul di sistem operasi.'
+          },
+          {
+            name: 'UDMA CRC Error Count Meningkat',
+            cause: 'Kabel data SATA longgar, terlipat tajam, atau interferensi elektromagnetik pada jalur sinyal.',
+            impact: 'Penurunan mode transfer SATA dari 6.0 Gbps ke 1.5 Gbps dan sistem terasa melambat drastis.'
+          }
+        ]
+      }
+    ];
+
+    // 2. STATE APLIKASI
+    const state = {
+      selectedPartId: 'platter',
+      selectedCategory: 'Semua',
+      searchQuery: '',
+      activeTab: 'struktur',
+      explodeFactor: 0.35,
+      clipAxis: 'none',
+      clipValue: 1.8,
+      xrayMode: false,
+      wireframeMode: false,
+      showPins: true,
+      autoRotate: true,
+      spinActive: true,
+      isCustomGLBLoaded: false,
+      // Quiz State
+      quizOrder: [],
+      quizIndex: 0,
+      quizScore: 0,
+      quizAnswered: false
+    };
+
+    // 3. THREE.JS GLOBALS
+    let scene, camera, renderer, controls;
+    let hddRootGroup, pedestalGroup, hologramRing;
+    let proceduralParts = {}; // Menyimpan sub-grup komponen untuk animasi RPM & Exploded View
+    let customGLBMeshes = []; // Menyimpan mesh dari .glb eksternal untuk Exploded View
+    let platterMeshGroup, actuatorPivotGroup;
+    let clippingPlane;
+    let allMaterials = [];
+    let clock = new THREE.Clock();
+    let toastTimeout = null;
+
+    // 4. TEXTURE PROSEDURAL (PCB CIRCUIT & BRUSHED METAL)
+    function createPCBTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#064e3b';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Copper traces
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.45;
+      for (let i = 0; i < 45; i++) {
+        const y = 20 + i * 10;
+        ctx.beginPath();
+        ctx.moveTo(20, y);
+        ctx.lineTo(180 + (i % 5) * 20, y);
+        ctx.lineTo(220 + (i % 5) * 20, y + 35);
+        ctx.lineTo(490, y + 35);
+        ctx.stroke();
+      }
+
+      // Gold vias & pads
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = '#fbbf24';
+      for (let v = 0; v < 90; v++) {
+        const vx = Math.random() * 480 + 16;
+        const vy = Math.random() * 480 + 16;
+        ctx.beginPath();
+        ctx.arc(vx, vy, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createWDLabelTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      // White metallic sticker base
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // WD Green Banner
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(0, 0, 512, 115);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 42px Inter, sans-serif';
+      ctx.fillText('WD Green', 28, 65);
+      ctx.font = '600 20px JetBrains Mono, monospace';
+      ctx.fillText('1.0 TB  |  SATA 6Gb/s  |  3.5" HDD', 28, 98);
+
+      // Technical text lines
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 22px JetBrains Mono, monospace';
+      ctx.fillText('MDL: WD10EZRX - 00A8LB0', 28, 165);
+      ctx.font = '18px JetBrains Mono, monospace';
+      ctx.fillStyle = '#334155';
+      ctx.fillText('S/N: WCC1U4829104   DCX: 701169', 28, 200);
+      ctx.fillText('5VDC: 0.60A    12VDC: 0.45A', 28, 232);
+      ctx.fillText('IntelliPower • 64MB Cache', 28, 264);
+
+      // Barcode simulation
+      ctx.fillStyle = '#020617';
+      for (let x = 28; x < 460; x += 6) {
+        const w = (x % 12 === 0) ? 4 : 2;
+        ctx.fillRect(x, 310, w, 75);
+      }
+
+      // Warning badge
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(28, 410, 456, 68);
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(28, 410, 456, 68);
+      ctx.fillStyle = '#92400e';
+      ctx.font = 'bold 17px Inter, sans-serif';
+      ctx.fillText('PERINGATAN: Jangan tutup lubang pernapasan!', 42, 440);
+      ctx.font = '15px Inter, sans-serif';
+      ctx.fillText('Komponen internal sensitif terhadap debu & guncangan.', 42, 463);
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function registerMaterial(options) {
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: options.color !== undefined ? options.color : 0x94a3b8,
+        map: options.map || null,
+        roughness: options.roughness !== undefined ? options.roughness : 0.3,
+        metalness: options.metalness !== undefined ? options.metalness : 0.75,
+        clearcoat: options.clearcoat !== undefined ? options.clearcoat : 0.3,
+        clearcoatRoughness: 0.2,
+        side: THREE.DoubleSide,
+        clippingPlanes: [clippingPlane],
+        clipShadows: true,
+        transparent: options.transparent || false,
+        opacity: options.opacity !== undefined ? options.opacity : 1.0
+      });
+      mat.userData.originalProps = {
+        color: mat.color.clone(),
+        opacity: mat.opacity,
+        transparent: mat.transparent,
+        emissive: new THREE.Color(0x000000),
+        emissiveIntensity: 0
+      };
+      allMaterials.push(mat);
+      return mat;
+    }
+
+    // 5. BANGUN MODEL 3D HARDDISK PROSEDURAL DETAIL (WD GREEN 1TB)
+    function buildProceduralHDD() {
+      while (hddRootGroup.children.length > 0) {
+        hddRootGroup.remove(hddRootGroup.children[0]);
+      }
+      allMaterials = [];
+      proceduralParts = {};
+      customGLBMeshes = [];
+      state.isCustomGLBLoaded = false;
+
+      const badge = document.getElementById('model-source-badge');
+      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></span> Model Prosedural 3D`;
+
+      // Materials
+      const chassisMat = registerMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.85 });
+      const aluminumMat = registerMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.9 });
+      const platterMat = registerMaterial({ color: 0xe2e8f0, roughness: 0.06, metalness: 0.98, clearcoat: 1.0 });
+      const goldMat = registerMaterial({ color: 0xfbbf24, roughness: 0.22, metalness: 0.92 });
+      const copperMat = registerMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.88 });
+      const magnetMat = registerMaterial({ color: 0x64748b, roughness: 0.2, metalness: 0.95 });
+      const pcbMat = registerMaterial({ color: 0x10b981, map: createPCBTexture(), roughness: 0.45, metalness: 0.35 });
+      const chipMat = registerMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.2 });
+      const coverMat = registerMaterial({ color: 0xe2e8f0, roughness: 0.28, metalness: 0.85 });
+      const labelMat = registerMaterial({ color: 0xffffff, map: createWDLabelTexture(), roughness: 0.35, metalness: 0.1 });
+
+      // A. BASE CHASSIS & SATA CONNECTORS
+      const chassisGroup = new THREE.Group();
+      chassisGroup.userData.basePos = new THREE.Vector3(0, 0, 0);
+      chassisGroup.userData.explodeOffset = new THREE.Vector3(0, -0.25, 0);
+
+      // Bottom tray & side walls
+      const baseFloor = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.08, 2.55), chassisMat);
+      baseFloor.position.set(0, -0.14, 0);
+      chassisGroup.add(baseFloor);
+
+      const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.32, 2.55), chassisMat);
+      wallLeft.position.set(-0.88, 0.02, 0);
+      chassisGroup.add(wallLeft);
+
+      const wallRight = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.32, 2.55), chassisMat);
+      wallRight.position.set(0.88, 0.02, 0);
+      chassisGroup.add(wallRight);
+
+      const wallFront = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.32, 0.1), chassisMat);
+      wallFront.position.set(0, 0.02, 1.23);
+      chassisGroup.add(wallFront);
+
+      const wallBack = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.32, 0.1), chassisMat);
+      wallBack.position.set(0, 0.02, -1.23);
+      chassisGroup.add(wallBack);
+
+      // SATA Power (15-pin) & SATA Data (7-pin) Connectors on rear (-Z)
+      const sataPower = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.16), chipMat);
+      sataPower.position.set(-0.34, -0.08, -1.32);
+      chassisGroup.add(sataPower);
+
+      const sataData = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.16), chipMat);
+      sataData.position.set(0.18, -0.08, -1.32);
+      chassisGroup.add(sataData);
+
+      // Gold connector pins
+      const goldStrip = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.02, 0.14), goldMat);
+      goldStrip.position.set(-0.08, -0.07, -1.33);
+      chassisGroup.add(goldStrip);
+
+      hddRootGroup.add(chassisGroup);
+      proceduralParts.chassis = chassisGroup;
+
+      // B. SPINDLE MOTOR HUB
+      const spindleGroup = new THREE.Group();
+      spindleGroup.userData.basePos = new THREE.Vector3(0.08, 0.02, 0.22);
+      spindleGroup.userData.explodeOffset = new THREE.Vector3(0, 0.12, 0);
+      spindleGroup.position.copy(spindleGroup.userData.basePos);
+
+      const hubCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.24, 36), aluminumMat);
+      spindleGroup.add(hubCylinder);
+
+      const clampRing = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.03, 36), aluminumMat);
+      clampRing.position.y = 0.12;
+      spindleGroup.add(clampRing);
+
+      // 6 Torx Screws on Spindle Clamp
+      for (let i = 0; i < 6; i++) {
+        const angle = (i / 6) * Math.PI * 2;
+        const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.035, 12), chipMat);
+        screw.position.set(Math.cos(angle) * 0.16, 0.125, Math.sin(angle) * 0.16);
+        spindleGroup.add(screw);
+      }
+
+      hddRootGroup.add(spindleGroup);
+      proceduralParts.spindle = spindleGroup;
+
+      // C. MAGNETIC PLATTERS (DUAL STACK)
+      const plattersGroup = new THREE.Group();
+      plattersGroup.userData.basePos = new THREE.Vector3(0.08, 0.03, 0.22);
+      plattersGroup.userData.explodeOffset = new THREE.Vector3(0, 0.36, 0);
+      plattersGroup.position.copy(plattersGroup.userData.basePos);
+
+      platterMeshGroup = new THREE.Group();
+
+      [0.05, -0.04].forEach((py) => {
+        const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.016, 64), platterMat);
+        disk.position.y = py;
+        platterMeshGroup.add(disk);
+
+        // Data track ring indicator for visual spin feedback
+        const trackRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.32, 0.72, 64),
+          registerMaterial({ color: 0x38bdf8, roughness: 0.1, metalness: 0.9, transparent: true, opacity: 0.25 })
+        );
+        trackRing.rotation.x = -Math.PI / 2;
+        trackRing.position.y = py + 0.009;
+        platterMeshGroup.add(trackRing);
+
+        // Sector marker line so rotation is clearly visible
+        const sectorBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.004, 0.02), goldMat);
+        sectorBar.position.set(0.5, py + 0.01, 0);
+        platterMeshGroup.add(sectorBar);
+      });
+
+      plattersGroup.add(platterMeshGroup);
+      hddRootGroup.add(plattersGroup);
+      proceduralParts.platters = plattersGroup;
+
+      // D. ACTUATOR ARM, READ/WRITE HEAD & VOICE COIL
+      const actuatorGroup = new THREE.Group();
+      actuatorGroup.userData.basePos = new THREE.Vector3(-0.58, 0.06, -0.52);
+      actuatorGroup.userData.explodeOffset = new THREE.Vector3(-0.22, 0.56, 0);
+      actuatorGroup.position.copy(actuatorGroup.userData.basePos);
+
+      actuatorPivotGroup = new THREE.Group();
+
+      // Pivot bearing barrel
+      const pivotBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.22, 28), aluminumMat);
+      actuatorPivotGroup.add(pivotBarrel);
+
+      // Tapered Arm extending toward platter (+Z, +X)
+      const armCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.03, 0),
+        new THREE.Vector3(0.22, 0.03, 0.42),
+        new THREE.Vector3(0.45, 0.03, 0.78)
+      ]);
+      const armBeam = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 20, 0.042, 12, false), aluminumMat);
+      armBeam.scale.set(1.3, 0.45, 1);
+      actuatorPivotGroup.add(armBeam);
+
+      // Suspension & Read/Write Slider Head
+      const suspension = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.01, 0.26), goldMat);
+      suspension.position.set(0.52, 0.025, 0.88);
+      suspension.rotation.y = 0.48;
+      actuatorPivotGroup.add(suspension);
+
+      const sliderHead = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.018, 0.055), chipMat);
+      sliderHead.position.set(0.58, 0.02, 0.98);
+      actuatorPivotGroup.add(sliderHead);
+
+      // Voice Coil Copper Winding (Rear side -Z)
+      const coilBracket = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.36), aluminumMat);
+      coilBracket.position.set(-0.14, 0.01, -0.26);
+      coilBracket.rotation.y = 0.35;
+      actuatorPivotGroup.add(coilBracket);
+
+      const copperCoil = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.032, 12, 28), copperMat);
+      copperCoil.rotation.x = Math.PI / 2;
+      copperCoil.scale.set(1.1, 1.35, 0.7);
+      copperCoil.position.set(-0.15, 0.01, -0.28);
+      actuatorPivotGroup.add(copperCoil);
+
+      actuatorGroup.add(actuatorPivotGroup);
+      hddRootGroup.add(actuatorGroup);
+      proceduralParts.actuator = actuatorGroup;
+
+      // E. NEODYMIUM MAGNET YOKE ASSEMBLY (TOP)
+      const magnetGroup = new THREE.Group();
+      magnetGroup.userData.basePos = new THREE.Vector3(-0.68, 0.16, -0.78);
+      magnetGroup.userData.explodeOffset = new THREE.Vector3(-0.15, 0.88, 0);
+      magnetGroup.position.copy(magnetGroup.userData.basePos);
+
+      const yokePlate = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.045, 0.48), magnetMat);
+      yokePlate.rotation.y = 0.35;
+      magnetGroup.add(yokePlate);
+
+      const neoBlock = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.34), aluminumMat);
+      neoBlock.position.y = -0.035;
+      neoBlock.rotation.y = 0.35;
+      magnetGroup.add(neoBlock);
+
+      hddRootGroup.add(magnetGroup);
+      proceduralParts.magnetTop = magnetGroup;
+
+      // F. BOTTOM PCB LOGIC BOARD
+      const pcbGroup = new THREE.Group();
+      pcbGroup.userData.basePos = new THREE.Vector3(0.0, -0.20, -0.35);
+      pcbGroup.userData.explodeOffset = new THREE.Vector3(0, -0.78, 0);
+      pcbGroup.position.copy(pcbGroup.userData.basePos);
+
+      const pcbBoard = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.035, 1.65), pcbMat);
+      pcbGroup.add(pcbBoard);
+
+      // Main Storage Controller SoC IC
+      const socChip = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.04, 0.36), chipMat);
+      socChip.position.set(0.15, -0.035, -0.15);
+      pcbGroup.add(socChip);
+
+      // DRAM Cache IC
+      const dramChip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 0.18), chipMat);
+      dramChip.position.set(-0.35, -0.032, 0.18);
+      pcbGroup.add(dramChip);
+
+      // Smooth Motor Driver IC
+      const motorIc = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 0.24), chipMat);
+      motorIc.position.set(0.32, -0.032, 0.42);
+      pcbGroup.add(motorIc);
+
+      hddRootGroup.add(pcbGroup);
+      proceduralParts.pcb = pcbGroup;
+
+      // G. TOP ALUMINUM COVER WITH WD GREEN LABEL
+      const topCoverGroup = new THREE.Group();
+      topCoverGroup.userData.basePos = new THREE.Vector3(0, 0.20, 0);
+      topCoverGroup.userData.explodeOffset = new THREE.Vector3(0, 1.25, 0);
+      topCoverGroup.position.copy(topCoverGroup.userData.basePos);
+
+      const lidPlate = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.04, 2.54), coverMat);
+      topCoverGroup.add(lidPlate);
+
+      const stickerMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.58, 2.15), labelMat);
+      stickerMesh.rotation.x = -Math.PI / 2;
+      stickerMesh.position.y = 0.022;
+      topCoverGroup.add(stickerMesh);
+
+      hddRootGroup.add(topCoverGroup);
+      proceduralParts.topCover = topCoverGroup;
+
+      updateExplodePositions();
+      applyVisualModes();
+    }
+
+    // 6. LOADER MODEL 3D .GLB / .GLTF (GITHUB PAGES ATAU FILE LOKAL)
+    function loadCustomGLB(url, labelText = 'Custom .glb') {
+      if (typeof THREE.GLTFLoader === 'undefined') return;
+
+      const loader = new THREE.GLTFLoader();
+      loader.load(
+        url,
+        (gltf) => {
+          while (hddRootGroup.children.length > 0) {
+            hddRootGroup.remove(hddRootGroup.children[0]);
+          }
+          allMaterials = [];
+          proceduralParts = {};
+          customGLBMeshes = [];
+          platterMeshGroup = null;
+          actuatorPivotGroup = null;
+          state.isCustomGLBLoaded = true;
+
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const scale = 2.65 / maxDim;
+          model.scale.setScalar(scale);
+
+          const center = box.getCenter(new THREE.Vector3());
+          model.position.sub(center.multiplyScalar(scale));
+
+          model.traverse((child) => {
+            if (child.isMesh) {
+              child.userData.origPos = child.position.clone();
+              // Compute radial/vertical offset for Exploded View on external GLB
+              const meshBox = new THREE.Box3().setFromObject(child);
+              const meshCenter = meshBox.getCenter(new THREE.Vector3());
+              child.userData.explodeDir = new THREE.Vector3(
+                meshCenter.x * 0.35,
+                meshCenter.y * 1.4,
+                meshCenter.z * 0.25
+              );
+              customGLBMeshes.push(child);
+
+              if (child.material) {
+                const mats = Array.isArray(child.material) ? child.material : [child.material];
+                mats.forEach((m) => {
+                  m.clippingPlanes = [clippingPlane];
+                  m.clipShadows = true;
+                  m.side = THREE.DoubleSide;
+                  m.userData.originalProps = {
+                    color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
+                    opacity: m.opacity !== undefined ? m.opacity : 1.0,
+                    transparent: m.transparent || false,
+                    emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
+                    emissiveIntensity: m.emissiveIntensity || 0
+                  };
+                  allMaterials.push(m);
+                });
+              }
+            }
+          });
+
+          hddRootGroup.add(model);
+          updateExplodePositions();
+          applyVisualModes();
+
+          const badge = document.getElementById('model-source-badge');
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> ${labelText}`;
+        },
+        undefined,
+        () => {
+          // Jika file .glb eksternal belum tersedia di path tersebut, pertahankan model prosedural
+          console.info('Menggunakan model 3D prosedural HDD (file .glb eksternal tidak ditemukan di:', url, ')');
+        }
+      );
+    }
+
+    // 7. INISIALISASI SCENE THREE.JS
+    function initThreeJS() {
+      const container = document.getElementById('webgl-container');
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x060d17, 0.052);
+
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(2.35, 2.05, 2.75);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.localClippingEnabled = true;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+      container.appendChild(renderer.domElement);
+
+      clippingPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 10.0);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.065;
+      controls.minDistance = 1.8;
+      controls.maxDistance = 8.0;
+      controls.autoRotate = state.autoRotate;
+      controls.autoRotateSpeed = 1.05;
+      controls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN
+      };
+
+      // Lighting
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.72));
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+      keyLight.position.set(3.5, 5.0, 4.0);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x22d3ee, 1.05);
+      rimLight.position.set(-4.0, 2.5, -3.5);
+      scene.add(rimLight);
+
+      const underLight = new THREE.PointLight(0x10b981, 1.2, 6);
+      underLight.position.set(0, -1.5, 0);
+      scene.add(underLight);
+
+      // Holographic Pedestal
+      pedestalGroup = new THREE.Group();
+      pedestalGroup.position.set(0, -1.42, 0);
+
+      const baseDisc = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.55, 1.75, 0.08, 64),
+        new THREE.MeshPhysicalMaterial({
+          color: 0x081526,
+          metalness: 0.75,
+          roughness: 0.25,
+          transparent: true,
+          opacity: 0.85
+        })
+      );
+      pedestalGroup.add(baseDisc);
+
+      const outerRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.58, 1.66, 64),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      outerRing.rotation.x = -Math.PI / 2;
+      outerRing.position.y = 0.045;
+      pedestalGroup.add(outerRing);
+
+      hologramRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.02, 1.07, 48),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+      );
+      hologramRing.rotation.x = -Math.PI / 2;
+      hologramRing.position.y = 0.05;
+      pedestalGroup.add(hologramRing);
+
+      scene.add(pedestalGroup);
+
+      hddRootGroup = new THREE.Group();
+      scene.add(hddRootGroup);
+
+      // Build procedural 3D HDD first, then automatically check if ./wd_green_1tb_hard_disk_hdd.glb exists on GitHub Pages
+      buildProceduralHDD();
+      loadCustomGLB(DEFAULT_GLB_PATH, 'WD Green 1TB (.glb)');
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // 8. EXPLODED VIEW, CLIPPING & VISUAL MODES
+    function updateExplodePositions() {
+      const f = parseFloat(state.explodeFactor);
+      if (!state.isCustomGLBLoaded) {
+        Object.values(proceduralParts).forEach((grp) => {
+          if (grp.userData.basePos && grp.userData.explodeOffset) {
+            grp.position.copy(grp.userData.basePos).addScaledVector(grp.userData.explodeOffset, f);
+          }
+        });
+      } else {
+        customGLBMeshes.forEach((mesh) => {
+          if (mesh.userData.origPos && mesh.userData.explodeDir) {
+            mesh.position.copy(mesh.userData.origPos).addScaledVector(mesh.userData.explodeDir, f);
+          }
+        });
+      }
+    }
+
+    function applyVisualModes() {
+      allMaterials.forEach((mat) => {
+        const orig = mat.userData.originalProps;
+        if (!orig) return;
+
+        mat.wireframe = state.wireframeMode;
+
+        if (state.xrayMode) {
+          mat.color.setHex(0x22d3ee);
+          mat.emissive.setHex(0x0284c7);
+          mat.emissiveIntensity = 0.6;
+          mat.transparent = true;
+          mat.opacity = 0.32;
+          mat.depthWrite = false;
+        } else {
+          mat.color.copy(orig.color);
+          mat.emissive.copy(orig.emissive);
+          mat.emissiveIntensity = orig.emissiveIntensity;
+          mat.transparent = orig.transparent;
+          mat.opacity = orig.opacity;
+          mat.depthWrite = true;
+        }
+        mat.needsUpdate = true;
+      });
+    }
+
+    function updateClippingPlane() {
+      const axis = state.clipAxis;
+      const val = parseFloat(state.clipValue);
+      if (axis === 'none') {
+        clippingPlane.normal.set(0, -1, 0);
+        clippingPlane.constant = 10.0;
+      } else if (axis === 'y') {
+        clippingPlane.normal.set(0, -1, 0);
+        clippingPlane.constant = val;
+      } else if (axis === 'x') {
+        clippingPlane.normal.set(-1, 0, 0);
+        clippingPlane.constant = val;
+      } else if (axis === 'z') {
+        clippingPlane.normal.set(0, 0, -1);
+        clippingPlane.constant = val;
+      }
+    }
+
+    // 9. UI & COMPONENT SELECTION SYSTEM
+    function getSelectedPart() {
+      return HDD_PARTS.find(p => p.id === state.selectedPartId) || HDD_PARTS[0];
+    }
+
+    function selectPart(partId, showToast = true) {
+      state.selectedPartId = partId;
+      const part = getSelectedPart();
+
+      document.getElementById('header-active-subsystem').textContent = part.name;
+      document.getElementById('detail-category-badge').textContent = `${part.category} • Komponen HDD`;
+      document.getElementById('detail-pin-tag').textContent = `PIN #${part.pinNum}`;
+      document.getElementById('detail-title').textContent = part.name;
+      document.getElementById('detail-subtitle').textContent = part.subtitle;
+      document.getElementById('detail-desc').textContent = part.desc;
+      document.getElementById('pin-badge-num').textContent = `PIN #${part.pinNum}`;
+
+      // Metrics
+      document.getElementById('metrics-grid').innerHTML = part.metrics.map(m => `
+        <div class="p-2.5 rounded-xl bg-slate-950/60 border border-cyan-500/20">
+          <div class="text-[10px] font-mono text-slate-400 uppercase">${m.label}</div>
+          <div class="text-xs font-bold text-cyan-200 mt-0.5">${m.value}</div>
+        </div>
+      `).join('');
+
+      // Troubleshooting
+      document.getElementById('troubleshooting-list').innerHTML = part.troubleshooting.map(t => `
+        <div class="p-3 rounded-xl bg-slate-950/60 border border-rose-500/25 space-y-1.5">
+          <div class="text-xs font-bold text-rose-300 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+            ${t.name}
+          </div>
+          <div class="text-[11px] text-slate-300"><strong class="text-slate-200">Penyebab:</strong> ${t.cause}</div>
+          <div class="text-[11px] text-slate-400"><strong class="text-cyan-300">Dampak Sistem:</strong> ${t.impact}</div>
+        </div>
+      `).join('');
+
+      // Highlight Pin Marker & Quick Pills
+      document.querySelectorAll('.pin-marker').forEach(el => {
+        el.classList.toggle('selected', el.id === `pin-marker-${part.pinNum}`);
+      });
+      document.querySelectorAll('.quick-pin-pill').forEach(el => {
+        const isSel = parseInt(el.dataset.num) === part.pinNum;
+        el.className = isSel
+          ? 'quick-pin-pill py-1 rounded-lg font-mono text-xs font-extrabold bg-cyan-400 text-slate-950 shadow-[0_0_10px_rgba(34,211,238,0.6)] transition'
+          : 'quick-pin-pill py-1 rounded-lg font-mono text-xs font-bold bg-slate-900 text-cyan-300 border border-cyan-500/30 hover:border-cyan-400 transition';
+      });
+
+      renderPartCatalog();
+
+      if (showToast) {
+        const toast = document.getElementById('viewport-pin-toast');
+        document.getElementById('toast-pin-num').textContent = part.pinNum;
+        document.getElementById('toast-pin-name').textContent = part.name;
+        document.getElementById('toast-pin-sub').textContent = `(${part.subtitle})`;
+        toast.classList.remove('opacity-0', '-translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', '-translate-y-2');
+        }, 3000);
+      }
+    }
+
+    function buildPinOverlays() {
+      const overlay = document.getElementById('pins-overlay');
+      overlay.innerHTML = '';
+
+      const quickPills = document.getElementById('pin-quick-pills');
+      quickPills.innerHTML = '';
+
+      const quizPad = document.getElementById('quiz-pin-pad');
+      quizPad.innerHTML = '';
+
+      HDD_PARTS.forEach(part => {
+        const marker = document.createElement('div');
+        marker.className = 'pin-marker';
+        marker.id = `pin-marker-${part.pinNum}`;
+        marker.innerHTML = `
+          <div class="pin-pulse"></div>
+          <button type="button" class="pin-btn" title="${part.name}">${part.pinNum}</button>
+        `;
+        marker.querySelector('button').addEventListener('click', (e) => {
+          e.stopPropagation();
+          handlePinClick(part.pinNum);
+        });
+        overlay.appendChild(marker);
+
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'quick-pin-pill py-1 rounded-lg font-mono text-xs font-bold bg-slate-900 text-cyan-300 border border-cyan-500/30 hover:border-cyan-400 transition';
+        pill.dataset.num = part.pinNum;
+        pill.textContent = part.pinNum;
+        pill.addEventListener('click', () => selectPart(part.id, true));
+        quickPills.appendChild(pill);
+
+        const qBtn = document.createElement('button');
+        qBtn.type = 'button';
+        qBtn.className = 'py-2 rounded-xl font-mono text-xs font-extrabold bg-slate-900/90 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-400/40 transition';
+        qBtn.textContent = `#${part.pinNum}`;
+        qBtn.addEventListener('click', () => handlePinClick(part.pinNum));
+        quizPad.appendChild(qBtn);
+      });
+    }
+
+    function handlePinClick(pinNum) {
+      const part = HDD_PARTS.find(p => p.pinNum === pinNum);
+      if (!part) return;
+
+      if (state.activeTab === 'kuis') {
+        evaluateQuizAnswer(pinNum);
+      } else {
+        selectPart(part.id, true);
+      }
+    }
+
+    function updatePinScreenPositions() {
+      const overlay = document.getElementById('pins-overlay');
+      if (!state.showPins) {
+        overlay.style.display = 'none';
+        return;
+      }
+      overlay.style.display = 'block';
+
+      const widthHalf = window.innerWidth / 2;
+      const heightHalf = window.innerHeight / 2;
+      const tempV = new THREE.Vector3();
+      const f = parseFloat(state.explodeFactor);
+
+      HDD_PARTS.forEach(part => {
+        const el = document.getElementById(`pin-marker-${part.pinNum}`);
+        if (!el) return;
+
+        tempV.set(part.pinLocalPos[0], part.pinLocalPos[1], part.pinLocalPos[2]);
+
+        // Ikuti pergeseran Exploded View komponen terkait
+        if (!state.isCustomGLBLoaded && proceduralParts[part.partKey]) {
+          const offset = proceduralParts[part.partKey].userData.explodeOffset;
+          if (offset) tempV.addScaledVector(offset, f);
+        }
+
+        hddRootGroup.localToWorld(tempV);
+        tempV.project(camera);
+
+        const x = (tempV.x * widthHalf) + widthHalf;
+        const y = -(tempV.y * heightHalf) + heightHalf;
+
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.opacity = tempV.z > 1 ? '0' : '1';
+      });
+    }
+
+    // 10. INTERACTIVE 3D QUIZ
+    function initQuiz() {
+      state.quizOrder = [1, 2, 3, 4, 5, 6, 7, 8].sort(() => Math.random() - 0.5);
+      state.quizIndex = 0;
+      state.quizScore = 0;
+      state.quizAnswered = false;
+      updateQuizUI();
+    }
+
+    function updateQuizUI() {
+      const total = state.quizOrder.length;
+      document.getElementById('quiz-score').textContent = state.quizScore;
+      document.getElementById('quiz-total').textContent = total;
+
+      const feedbackEl = document.getElementById('quiz-feedback');
+      const cardEl = document.getElementById('quiz-card');
+      cardEl.classList.remove('quiz-correct', 'quiz-wrong');
+
+      if (state.quizIndex >= total) {
+        document.getElementById('quiz-step-badge').textContent = 'KUIS SELESAI';
+        document.getElementById('quiz-question-text').innerHTML = `Skor Akhir Anda: <span class="text-emerald-400">${state.quizScore} dari ${total}</span>`;
+        feedbackEl.className = 'p-3.5 rounded-xl border border-emerald-400/40 bg-emerald-950/50 text-emerald-200 text-xs';
+        feedbackEl.textContent = 'Selesai! Semua 8 komponen arsitektur Hard Disk Drive telah diuji.';
+        feedbackEl.classList.remove('hidden');
+        return;
+      }
+
+      feedbackEl.classList.add('hidden');
+      const targetPinNum = state.quizOrder[state.quizIndex];
+      const targetPart = HDD_PARTS.find(p => p.pinNum === targetPinNum);
+
+      document.getElementById('quiz-step-badge').textContent = `PERTANYAAN ${state.quizIndex + 1} DARI ${total}`;
+      document.getElementById('quiz-question-text').innerHTML = `Klik pin yang menunjukkan <span class="text-cyan-300 underline decoration-cyan-400/60">${targetPart.name}</span> <span class="text-xs font-mono text-sky-300 block mt-0.5">(${targetPart.subtitle})</span>`;
+    }
+
+    function evaluateQuizAnswer(clickedPinNum) {
+      if (state.quizIndex >= state.quizOrder.length || state.quizAnswered) return;
+
+      const targetPinNum = state.quizOrder[state.quizIndex];
+      const targetPart = HDD_PARTS.find(p => p.pinNum === targetPinNum);
+      const clickedPart = HDD_PARTS.find(p => p.pinNum === clickedPinNum);
+
+      const feedbackEl = document.getElementById('quiz-feedback');
+      const cardEl = document.getElementById('quiz-card');
+      state.quizAnswered = true;
+
+      if (clickedPinNum === targetPinNum) {
+        state.quizScore++;
+        document.getElementById('quiz-score').textContent = state.quizScore;
+        cardEl.classList.add('quiz-correct');
+        feedbackEl.className = 'p-3.5 rounded-xl border border-emerald-400/50 bg-emerald-950/60 text-emerald-200 text-xs';
+        feedbackEl.innerHTML = `<strong>Tepat!</strong> Pin #${targetPinNum} adalah <strong>${targetPart.name}</strong>.`;
+      } else {
+        cardEl.classList.add('quiz-wrong');
+        feedbackEl.className = 'p-3.5 rounded-xl border border-rose-400/50 bg-rose-950/60 text-rose-200 text-xs';
+        feedbackEl.innerHTML = `<strong>Kurang Tepat.</strong> Anda memilih Pin #${clickedPinNum} (${clickedPart.name}). Jawaban yang benar adalah <strong>Pin #${targetPinNum} (${targetPart.name})</strong>.`;
+      }
+      feedbackEl.classList.remove('hidden');
+
+      setTimeout(() => {
+        state.quizIndex++;
+        state.quizAnswered = false;
+        updateQuizUI();
+      }, 1750);
+    }
+
+    // 11. CATALOG RENDERING
+    function renderPartCatalog() {
+      const listEl = document.getElementById('part-list');
+      const query = state.searchQuery.toLowerCase().trim();
+
+      const filtered = HDD_PARTS.filter(part => {
+        const matchCat = state.selectedCategory === 'Semua' || part.category === state.selectedCategory;
+        const matchSearch = !query ||
+          part.name.toLowerCase().includes(query) ||
+          part.subtitle.toLowerCase().includes(query) ||
+          part.category.toLowerCase().includes(query);
+        return matchCat && matchSearch;
+      });
+
+      document.getElementById('catalog-count').textContent = `${filtered.length} Bagian`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 font-mono">Komponen tidak ditemukan.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(part => {
+        const isActive = part.id === state.selectedPartId;
+        return `
+          <button type="button" data-part-id="${part.id}"
+            class="part-card-btn holo-card ${isActive ? 'active' : ''} w-full text-left p-3 rounded-xl flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-mono text-xs font-extrabold border border-white/15"
+                   style="background: ${part.colorHex}28; color: ${part.colorHex}">
+                #${part.pinNum}
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-white truncate">${part.name}</div>
+                <div class="text-[11px] font-mono text-cyan-300/85 truncate">${part.subtitle}</div>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-md bg-slate-950/75 border border-cyan-500/25 text-[10px] font-mono text-slate-300 shrink-0">
+              ${part.category}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.part-card-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectPart(btn.dataset.partId, true);
+          if (window.innerWidth < 1024) {
+            document.getElementById('left-sidebar').classList.add('-translate-x-[115%]');
+          }
+        });
+      });
+    }
+
+    // 12. EVENT LISTENERS
+    function setupUIEvents() {
+      document.getElementById('part-search').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderPartCatalog();
+      });
+
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedCategory = btn.dataset.cat;
+          document.querySelectorAll('.cat-btn').forEach(b => {
+            b.className = 'cat-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-900/70 text-slate-300 border border-cyan-500/20 hover:border-cyan-400/50 transition';
+          });
+          btn.className = 'cat-btn active px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500 text-slate-950 transition';
+          renderPartCatalog();
+        });
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.className = 'tab-btn py-2 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 text-slate-400 hover:text-white transition';
+          });
+          btn.className = 'tab-btn active py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 transition';
+
+          document.querySelectorAll('.tab-content').forEach(tc => tc.classList.add('hidden'));
+          document.getElementById(`tab-${state.activeTab}`).classList.remove('hidden');
+
+          if (state.activeTab === 'kuis' && !state.showPins) {
+            state.showPins = true;
+            updateDockButtonState('btn-pins', true);
+          }
+        });
+      });
+
+      document.getElementById('quiz-reset-btn').addEventListener('click', initQuiz);
+
+      // Exploded View Slider
+      document.getElementById('explode-slider').addEventListener('input', (e) => {
+        state.explodeFactor = parseFloat(e.target.value);
+        updateExplodePositions();
+      });
+
+      // Clipping Axis Segmented Buttons
+      const clipSlider = document.getElementById('clip-slider');
+      document.querySelectorAll('.clip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.clipAxis = btn.dataset.axis;
+          document.querySelectorAll('.clip-btn').forEach(b => {
+            b.className = 'clip-btn px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-slate-900 text-slate-300 border border-cyan-500/25';
+          });
+          btn.className = 'clip-btn active px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-cyan-500 text-slate-950';
+
+          if (state.clipAxis === 'none') {
+            clipSlider.disabled = true;
+            clipSlider.classList.add('opacity-40');
+          } else {
+            clipSlider.disabled = false;
+            clipSlider.classList.remove('opacity-40');
+            state.clipValue = 0.0;
+            clipSlider.value = 0.0;
+          }
+          updateClippingPlane();
+        });
+      });
+
+      clipSlider.addEventListener('input', (e) => {
+        state.clipValue = parseFloat(e.target.value);
+        updateClippingPlane();
+      });
+
+      // Dock Toggles
+      document.getElementById('btn-xray').addEventListener('click', () => {
+        state.xrayMode = !state.xrayMode;
+        updateDockButtonState('btn-xray', state.xrayMode);
+        applyVisualModes();
+      });
+
+      document.getElementById('btn-wireframe').addEventListener('click', () => {
+        state.wireframeMode = !state.wireframeMode;
+        updateDockButtonState('btn-wireframe', state.wireframeMode);
+        applyVisualModes();
+      });
+
+      document.getElementById('btn-pins').addEventListener('click', () => {
+        state.showPins = !state.showPins;
+        updateDockButtonState('btn-pins', state.showPins);
+      });
+
+      document.getElementById('btn-autorotate').addEventListener('click', () => {
+        state.autoRotate = !state.autoRotate;
+        controls.autoRotate = state.autoRotate;
+        updateDockButtonState('btn-autorotate', state.autoRotate);
+      });
+
+      document.getElementById('btn-spin').addEventListener('click', () => {
+        state.spinActive = !state.spinActive;
+        updateDockButtonState('btn-spin', state.spinActive);
+      });
+
+      document.getElementById('btn-reset-cam').addEventListener('click', () => {
+        camera.position.set(2.35, 2.05, 2.75);
+        controls.target.set(0, 0, 0);
+        controls.update();
+      });
+
+      // Custom GLB Loader Panel
+      const glbPanel = document.getElementById('glb-loader-panel');
+      document.getElementById('btn-toggle-glb').addEventListener('click', () => {
+        glbPanel.classList.toggle('hidden');
+      });
+      document.getElementById('close-glb-panel').addEventListener('click', () => {
+        glbPanel.classList.add('hidden');
+      });
+
+      document.getElementById('glb-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const blobUrl = URL.createObjectURL(file);
+        loadCustomGLB(blobUrl, file.name);
+        glbPanel.classList.add('hidden');
+      });
+
+      document.getElementById('load-glb-url-btn').addEventListener('click', () => {
+        const url = document.getElementById('glb-url-input').value.trim();
+        if (!url) return;
+        loadCustomGLB(url, 'GitHub .glb Model');
+        glbPanel.classList.add('hidden');
+      });
+
+      // Mobile Drawers
+      document.getElementById('toggle-left-btn').addEventListener('click', () => {
+        document.getElementById('left-sidebar').classList.toggle('-translate-x-[115%]');
+        document.getElementById('right-sidebar').classList.add('translate-x-[115%]');
+      });
+      document.getElementById('toggle-right-btn').addEventListener('click', () => {
+        document.getElementById('right-sidebar').classList.toggle('translate-x-[115%]');
+        document.getElementById('left-sidebar').classList.add('-translate-x-[115%]');
+      });
+    }
+
+    function updateDockButtonState(btnId, isActive) {
+      const btn = document.getElementById(btnId);
+      if (isActive) {
+        btn.classList.remove('bg-slate-900/75', 'text-slate-200', 'border-cyan-500/25');
+        btn.classList.add('bg-cyan-500/25', 'text-cyan-200', 'border-cyan-400', 'active');
+      } else {
+        btn.classList.remove('bg-cyan-500/25', 'text-cyan-200', 'border-cyan-400', 'active');
+        btn.classList.add('bg-slate-900/75', 'text-slate-200', 'border-cyan-500/25');
+      }
+    }
+
+    // 13. ANIMATION LOOP (5400 RPM SIMULATION + SEEK SWEEP)
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      if (hologramRing) {
+        hologramRing.scale.setScalar(1 + Math.sin(t * 2.5) * 0.035);
+        hologramRing.material.opacity = 0.45 + Math.sin(t * 2.5) * 0.2;
+      }
+
+      if (hddRootGroup) {
+        hddRootGroup.position.y = Math.sin(t * 1.5) * 0.035;
+      }
+
+      if (state.spinActive) {
+        if (platterMeshGroup) {
+          platterMeshGroup.rotation.y += 0.24; // High-speed platter rotation
+        }
+        if (actuatorPivotGroup) {
+          // Realistic random-access track seek sweep
+          const seekAngle = Math.sin(t * 3.8) * 0.16 + Math.sin(t * 9.5) * 0.05;
+          actuatorPivotGroup.rotation.y = seekAngle;
+        }
+      }
+
+      controls.update();
+      updatePinScreenPositions();
+      renderer.render(scene, camera);
+    }
+
+    // 14. START APPLICATION
+    window.onload = function () {
+      lucide.createIcons();
+      setupUIEvents();
+      initThreeJS();
+      buildPinOverlays();
+      selectPart('platter', false);
+      initQuiz();
+      animate();
+    };
+  </script>
+</body>
+</html>
